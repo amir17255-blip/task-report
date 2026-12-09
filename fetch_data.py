@@ -1,7 +1,7 @@
 import requests
 import json
 
-API_URL = "https://pm.farahushcom.ir/issues.json"
+API_URL = "https://pm.farahushcom.ir"
 API_KEY = "8cd183b73ede33a46f83754d3e9268e7f8c08965" # کلید خود را اینجا بگذارید
 OUTPUT_FILE = "data.json"
 
