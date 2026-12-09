@@ -365,6 +365,7 @@
         currentTableId = null;
     }
 
+    // 🌟 تابع اصلاح‌شده برای حذف/تغییر نام ستون
     function showColumnSettings(tableId, colIndex) {
         const newName = prompt("نام جدید ستون را وارد کنید (برای حذف، فیلد را خالی بگذارید):", tableColumns[tableId][colIndex].label);
         if (newName === null) return;
@@ -373,11 +374,14 @@
 
         if (newName.trim() === "") {
             if (confirm("آیا از حذف این ستون مطمئن هستید؟")) {
+                // ۱. اضافه کردن به لیست حذف شده‌ها
                 if (!savedSettings[tableId].hidden) savedSettings[tableId].hidden = [];
                 if (!savedSettings[tableId].hidden.includes(colKey)) {
                     savedSettings[tableId].hidden.push(colKey);
                 }
+                // ۲. ذخیره تنظیمات جدید در حافظه
                 localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+                // ۳. رفرش صفحه (حالا تنظیمات جدید ذخیره شده و بعد از رفرش اعمال می‌شود)
                 location.reload();
             }
         } else {
