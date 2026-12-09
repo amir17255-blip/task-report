@@ -110,7 +110,10 @@
         "key_name": "Estimated days"
       }
     ],
-    "hidden": []
+    "hidden": [],
+    "labels": {
+      "id": "شناسه"
+    }
   },
   "time": {
     "columns": null,
