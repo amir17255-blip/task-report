@@ -76,7 +76,7 @@
             <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره در گیت‌هاب</button>
             <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت (مرورگر)</button>
             <button class="action-btn danger" onclick="resetLayout()">♻️ بازنشانی</button>
-            <button class="action-btn" onclick="refreshData()">🔄 به‌روزرسانی داده‌ها</button>
+            <button class="action-btn" onclick="fetchFromRedmine()">🔄 به‌روزرسانی داده‌ها</button>
             <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 حالت تاریک</button>
         </div>
     </div>
@@ -178,6 +178,13 @@
 </div>
 
 <script>
+    // ==========================================
+    // ⚙️ تنظیمات API (کلید خود را اینجا قرار دهید)
+    // ==========================================
+    const REDMINE_URL = "https://pm.farahushcom.ir";
+    const API_KEY = "8cd183b73ede33a46f83754d3e9268e7f8c08965"; // کلید API خود را جایگزین کنید
+    const PROXY_URL = "https://corsproxy.io/?"; // پروکسی برای دور زدن خطای CORS
+
     let rawIssues = [];
     let rawTimeEntries = [];
     let tableColumns = {}; 
@@ -213,7 +220,6 @@
         return String(obj);
     }
 
-    // تمیزکاری تسک‌ها
     function cleanIssueData(d) {
         const cleaned = { ...d };
         cleaned.project = getNestedName(d.project);
@@ -229,19 +235,15 @@
         return cleaned;
     }
 
-    // 🌟 تمیزکاری زمان‌ها (اضافه شده)
     function cleanTimeData(d) {
         const cleaned = { ...d };
         cleaned.user = getNestedName(d.user);
         cleaned.project = getNestedName(d.project);
         cleaned.issue = d.issue ? d.issue.id : '-';
         cleaned.activity = getNestedName(d.activity);
-        
-        // تجزیه فیلدهای سفارشی در زمان‌ها
         const cfs = extractCustomFields(d.custom_fields);
         Object.keys(cfs).forEach(key => { cleaned[key] = cfs[key]; });
         delete cleaned.custom_fields;
-        
         return cleaned;
     }
 
@@ -251,7 +253,7 @@
     }
 
     // ==========================================
-    // ☁️ ذخیره و لود از گیت‌هاب
+    // ☁️ ذخیره در گیت‌هاب
     // ==========================================
     function openGitHubModal() { document.getElementById('githubModal').style.display = 'flex'; }
     function closeGitHubModal() { document.getElementById('githubModal').style.display = 'none'; }
@@ -327,7 +329,7 @@
     }
 
     // ==========================================
-    // 🛠️ Drag & Drop و تنظیمات ستون
+    // 🛠️ Drag & Drop
     // ==========================================
     let draggedColumnIndex = null;
     let currentTableId = null;
@@ -433,13 +435,68 @@
         if (rawIssues.length > 0 && document.getElementById('tab-2').classList.contains('active')) renderPerformance(); 
     }
 
-    async function refreshData() {
+    // ==========================================
+    // 🔄 دریافت داده‌ها از Redmine (مستقیم)
+    // ==========================================
+    async function fetchFromRedmine() {
         const btn = event.target;
         btn.innerText = '⏳ در حال دریافت...';
         btn.disabled = true;
-        await fetchData();
-        btn.innerText = '🔄 به‌روزرسانی داده‌ها';
-        btn.disabled = false;
+        
+        try {
+            // دریافت تسک‌ها
+            const issuesUrl = `${PROXY_URL}${encodeURIComponent(`${REDMINE_URL}/issues.json?status_id=*&limit=100&key=${API_KEY}`)}`;
+            let allIssues = [];
+            let offset = 0;
+            let hasMore = true;
+            
+            while(hasMore) {
+                const res = await fetch(issuesUrl.replace('offset=0', `offset=${offset}`));
+                if(!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const items = data.issues || [];
+                allIssues.push(...items);
+                if(items.length < 100) hasMore = false;
+                else offset += 100;
+            }
+            
+            // دریافت زمان‌ها
+            const timeUrl = `${PROXY_URL}${encodeURIComponent(`${REDMINE_URL}/time_entries.json?limit=100&key=${API_KEY}`)}`;
+            let allTimes = [];
+            offset = 0;
+            hasMore = true;
+            
+            while(hasMore) {
+                const res = await fetch(timeUrl.replace('offset=0', `offset=${offset}`));
+                if(!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const items = data.time_entries || [];
+                allTimes.push(...items);
+                if(items.length < 100) hasMore = false;
+                else offset += 100;
+            }
+
+            // پردازش و نمایش
+            rawIssues = allIssues.map(cleanIssueData);
+            rawTimeEntries = allTimes.map(cleanTimeData);
+            
+            // بروزرسانی لیست پروژه‌ها و کاربران در فیلترها
+            populatePerfFilters();
+            
+            // نمایش داده‌ها
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            
+            initDashboard();
+            alert("✅ داده‌ها با موفقیت از Redmine دریافت شد!");
+            
+        } catch (error) {
+            alert(`❌ خطا در دریافت داده‌ها: ${error.message}`);
+        } finally {
+            btn.innerText = '🔄 به‌روزرسانی داده‌ها';
+            btn.disabled = false;
+        }
     }
 
     function switchTab(index) {
@@ -449,7 +506,7 @@
     }
 
     // ==========================================
-    // 🚀 شروع برنامه
+    // 🚀 شروع برنامه (با داده‌های پیش‌فرض)
     // ==========================================
     async function fetchData() {
         document.getElementById('loading').style.display = 'block';
@@ -461,7 +518,7 @@
             
             const data = await response.json();
             rawIssues = (data.issues || data).map(cleanIssueData);
-            rawTimeEntries = (data.time_entries || []).map(cleanTimeData); // 🌟 استفاده از تابع تمیزکاری جدید
+            rawTimeEntries = (data.time_entries || []).map(cleanTimeData);
             
             document.getElementById('loading').style.display = 'none';
             document.getElementById('main-content').style.display = 'block';
