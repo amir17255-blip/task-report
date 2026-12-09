@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>داشبورد آنلاین Redmine</title>
+    
+    <!-- فونت فارسی -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+    
+    <!-- کتابخانه‌های مورد نیاز -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        h1 { text-align: center; color: #2c3e50; margin-bottom: 30px; }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .filters { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+        .filter-group { display: flex; flex-direction: column; min-width: 200px; }
+        .filter-group label { font-weight: bold; margin-bottom: 5px; color: #555; }
+        .filter-group select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-family: 'Vazirmatn'; }
+        .btn { padding: 10px 20px; background-color: #1976d2; color: white; border: none; border-radius: 6px; cursor: pointer; font-family: 'Vazirmatn'; font-weight: bold; }
+        .btn:hover { background-color: #1565c0; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .full-width { grid-column: 1 / -1; }
+        #loading { text-align: center; font-size: 1.2rem; color: #666; padding: 50px; }
+        #error { text-align: center; color: #d32f2f; padding: 20px; background: #ffebee; border-radius: 8px; display: none; }
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>📊 داشبورد مدیریتی پروژه (Redmine)</h1>
+    
+    <div id="loading">⏳ در حال دریافت داده از سرور Redmine... (لطفاً صبر کنید)</div>
+    <div id="error"></div>
+    
+    <div id="dashboard" style="display:none;">
+        <div class="filters">
+            <div class="filter-group">
+                <label>فیلتر پروژه:</label>
+                <select id="filterProject"><option value="all">همه</option></select>
+            </div>
+            <div class="filter-group">
+                <label>فیلتر وضعیت:</label>
+                <select id="filterStatus"><option value="all">همه</option></select>
+            </div>
+            <div class="filter-group">
+                <label>فیلتر مسئول:</label>
+                <select id="filterAssignee"><option value="all">همه</option></select>
+            </div>
+            <button class="btn" onclick="fetchData()">🔄 دریافت مجدد داده‌ها</button>
+        </div>
+
+        <div class="grid">
+            <div class="card" id="chart1"></div>
+            <div class="card" id="chart2"></div>
+            <div class="card full-width" id="chart3"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // ⚙️ تنظیمات API (کلید خود را اینجا قرار دهید)
+    // ==========================================
+    const API_URL = "https://pm.farahushcom.ir/issues.json";
+    const API_KEY = "8cd183b73ede33a46f83754d3e9268e7f8c08965"; // <--- کلید API خود را اینجا قرار دهید
+    const PAGE_SIZE = 100;
+
+    let rawData = [];
+
+    // ==========================================
+    // 📥 دریافت داده از API
+    // ==========================================
+    async function fetchData() {
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('error').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'none';
+        rawData = [];
+
+        let offset = 0;
+        let hasMore = true;
+
+        try {
+            while (hasMore) {
+                const response = await fetch(`${API_URL}?status_id=*&limit=${PAGE_SIZE}&offset=${offset}`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Redmine-API-Key': API_KEY
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`خطای HTTP: ${response.status} - دسترسی رد شد. کلید API را بررسی کنید.`);
+                }
+
+                const data = await response.json();
+                const issues = data.issues || [];
+
+                if (issues.length === 0) {
+                    hasMore = false;
+                } else {
+                    rawData = rawData.concat(issues);
+                    offset += PAGE_SIZE;
+                    // اگر تعداد رکوردهای دریافتی کمتر از سایز صفحه بود، یعنی صفحه آخر است
+                    if (issues.length < PAGE_SIZE) {
+                        hasMore = false;
+                    }
+                }
+            }
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            
+            processAndRender();
+
+        } catch (error) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').innerText = `❌ خطا در دریافت داده‌ها: ${error.message}`;
+        }
+    }
+
+    // ==========================================
+    // 🧹 پردازش داده‌ها و پر کردن فیلترها
+    // ==========================================
+    function processAndRender() {
+        // استخراج نام‌های یکتا برای فیلترها
+        const projects = [...new Set(rawData.map(d => d.project ? d.project.name : null).filter(Boolean))];
+        const statuses = [...new Set(rawData.map(d => d.status ? d.status.name : null).filter(Boolean))];
+        const assignees = [...new Set(rawData.map(d => d.assigned_to ? d.assigned_to.name : 'تعیین نشده').filter(Boolean))];
+
+        populateSelect('filterProject', projects);
+        populateSelect('filterStatus', statuses);
+        populateSelect('filterAssignee', assignees);
+
+        // حذف رویدادهای قبلی و اضافه کردن رویداد جدید
+        const filterIds = ['filterProject', 'filterStatus', 'filterAssignee'];
+        filterIds.forEach(id => {
+            const el = document.getElementById(id);
+            el.removeEventListener('change', renderCharts);
+            el.addEventListener('change', renderCharts);
+        });
+
+        renderCharts();
+    }
+
+    function populateSelect(id, items) {
+        const select = document.getElementById(id);
+        // پاک کردن گزینه‌های قبلی (به جز "همه")
+        select.innerHTML = '<option value="all">همه</option>';
+        items.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item;
+            opt.textContent = item;
+            select.appendChild(opt);
+        });
+    }
+
+    // ==========================================
+    // 📊 رسم نمودارها با فیلترها
+    // ==========================================
+    function renderCharts() {
+        const selProject = document.getElementById('filterProject').value;
+        const selStatus = document.getElementById('filterStatus').value;
+        const selAssignee = document.getElementById('filterAssignee').value;
+
+        const filtered = rawData.filter(d => {
+            const projName = d.project ? d.project.name : '';
+            const statusName = d.status ? d.status.name : '';
+            const assigneeName = d.assigned_to ? d.assigned_to.name : 'تعیین نشده';
+
+            const matchProject = selProject === 'all' || projName === selProject;
+            const matchStatus = selStatus === 'all' || statusName === selStatus;
+            const matchAssignee = selAssignee === 'all' || assigneeName === selAssignee;
+            return matchProject && matchStatus && matchAssignee;
+        });
+
+        // --- نمودار ۱: وضعیت تسک‌ها به تفکیک افراد ---
+        const statusCounts = {};
+        filtered.forEach(d => {
+            const name = d.assigned_to ? d.assigned_to.name : 'تعیین نشده';
+            const status = d.status ? d.status.name : 'نامشخص';
+            if (!statusCounts[name]) statusCounts[name] = {};
+            statusCounts[name][status] = (statusCounts[name][status] || 0) + 1;
+        });
+
+        const names = Object.keys(statusCounts);
+        const statusTypes = [...new Set(filtered.map(d => d.status ? d.status.name : 'نامشخص'))];
+        
+        const traces = statusTypes.map(status => ({
+            x: names,
+            y: names.map(n => statusCounts[n][status] || 0),
+            name: status,
+            type: 'bar'
+        }));
+
+        Plotly.newPlot('chart1', traces, { title: 'وضعیت تسک‌ها به تفکیک افراد', barmode: 'stack', font: { family: 'Vazirmatn' } });
+
+        // --- نمودار ۲: توزیع پروژه‌ها ---
+        const projCounts = {};
+        filtered.forEach(d => {
+            const p = d.project ? d.project.name : 'نامشخص';
+            projCounts[p] = (projCounts[p] || 0) + 1;
+        });
+
+        const pieData = [{
+            values: Object.values(projCounts),
+            labels: Object.keys(projCounts),
+            type: 'pie',
+            hole: 0.4
+        }];
+        Plotly.newPlot('chart2', pieData, { title: 'توزیع تسک‌ها بر اساس پروژه', font: { family: 'Vazirmatn' } });
+
+        // --- نمودار ۳: زمان صرف شده به تفکیک افراد ---
+        const spentData = {};
+        filtered.forEach(d => {
+            const name = d.assigned_to ? d.assigned_to.name : 'تعیین نشده';
+            const hours = d.spent_hours || 0;
+            spentData[name] = (spentData[name] || 0) + hours;
+        });
+
+        const sortedSpent = Object.entries(spentData).sort((a, b) => b[1] - a[1]).slice(0, 10);
+        const trace4 = {
+            y: sortedSpent.map(item => item[0]).reverse(),
+            x: sortedSpent.map(item => item[1]).reverse(),
+            type: 'bar',
+            orientation: 'h',
+            marker: { color: '#8e44ad' }
+        };
+        Plotly.newPlot('chart3', [trace4], { title: '۱۰ فرد برتر بر اساس زمان صرف شده (ساعت)', font: { family: 'Vazirmatn' } });
+    }
+
+    // شروع فرآیند با باز شدن صفحه
+    window.onload = fetchData;
+</script>
+</body>
+</html>
