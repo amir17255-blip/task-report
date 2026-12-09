@@ -115,8 +115,8 @@
       "id": "شناسه"
     },
     "columnOrder": [
-      "project",
       "id",
+      "project",
       "tracker",
       "status",
       "priority",
