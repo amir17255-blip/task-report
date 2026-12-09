@@ -1,7 +1,9 @@
 {
   "tasks": {
     "columnOrder": [],
-    "labels": {},
+    "labels": {
+      "id": "شناسه"
+    },
     "hidden": [
       "created_on",
       "author"
