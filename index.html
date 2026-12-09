@@ -39,7 +39,6 @@
         th.drag-over { background-color: #e3f2fd; border-right: 3px solid var(--primary); }
         .dark-mode th.drag-over { background-color: #1a3a5a; }
         
-        /* آیکون‌های کنار هدر */
         .col-actions { display: inline-flex; gap: 4px; margin-right: 5px; }
         .col-action-icon { cursor: pointer; font-size: 0.8rem; color: #888; transition: color 0.2s; }
         .col-action-icon:hover { color: var(--primary); }
@@ -368,7 +367,25 @@
         currentTableId = null;
     }
 
-    // 🌟 توابع جدید برای ویرایش و حذف ستون (با دکمه‌های مجزا)
+    // 🌟 حذف ستون (با تایید و رفرش)
+    function deleteColumn(tableId, colIndex) {
+        const colName = tableColumns[tableId][colIndex].label;
+        if (confirm(`آیا از حذف ستون "${colName}" مطمئن هستید؟`)) {
+            const colKey = tableColumns[tableId][colIndex].key_name;
+            
+            // ۱. اضافه کردن به لیست حذف شده‌ها
+            if (!savedSettings[tableId].hidden) savedSettings[tableId].hidden = [];
+            if (!savedSettings[tableId].hidden.includes(colKey)) {
+                savedSettings[tableId].hidden.push(colKey);
+            }
+            // ۲. ذخیره در حافظه
+            localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+            // ۳. رفرش صفحه
+            location.reload();
+        }
+    }
+
+    // 🌟 تغییر نام ستون
     function renameColumn(tableId, colIndex) {
         const newName = prompt("نام جدید ستون را وارد کنید:", tableColumns[tableId][colIndex].label);
         if (newName === null || newName.trim() === "") return;
@@ -381,19 +398,6 @@
         tableColumns[tableId][colIndex].label = newName;
         buildTableHeader(tableId, tableColumns[tableId]);
         renderTablePage(tableId);
-    }
-
-    function deleteColumn(tableId, colIndex) {
-        const colName = tableColumns[tableId][colIndex].label;
-        if (confirm(`آیا از حذف ستون "${colName}" مطمئن هستید؟`)) {
-            const colKey = tableColumns[tableId][colIndex].key_name;
-            if (!savedSettings[tableId].hidden) savedSettings[tableId].hidden = [];
-            if (!savedSettings[tableId].hidden.includes(colKey)) {
-                savedSettings[tableId].hidden.push(colKey);
-            }
-            localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
-            location.reload(); // رفرش برای اعمال حذف
-        }
     }
 
     function rebuildColumns(tableId) {
