@@ -30,12 +30,12 @@
         "key_name": "assigned_to"
       },
       {
-        "label": "subject",
-        "key_name": "subject"
-      },
-      {
         "label": "category",
         "key_name": "category"
+      },
+      {
+        "label": "subject",
+        "key_name": "subject"
       },
       {
         "label": "description",
