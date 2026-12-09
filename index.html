@@ -76,7 +76,7 @@
             <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره در گیت‌هاب</button>
             <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت (مرورگر)</button>
             <button class="action-btn danger" onclick="resetLayout()">♻️ بازنشانی</button>
-            <button class="action-btn" onclick="fetchFromRedmine()">🔄 به‌روزرسانی داده‌ها</button>
+            <button class="action-btn" onclick="refreshLocalData()">🔄 به‌روزرسانی داده‌ها</button>
             <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 حالت تاریک</button>
         </div>
     </div>
@@ -178,13 +178,6 @@
 </div>
 
 <script>
-    // ==========================================
-    // ⚙️ تنظیمات API (کلید خود را اینجا قرار دهید)
-    // ==========================================
-    const REDMINE_URL = "https://pm.farahushcom.ir";
-    const API_KEY = "8cd183b73ede33a46f83754d3e9268e7f8c08965"; // کلید API خود را جایگزین کنید
-    const PROXY_URL = "https://corsproxy.io/?"; // پروکسی برای دور زدن خطای CORS
-
     let rawIssues = [];
     let rawTimeEntries = [];
     let tableColumns = {}; 
@@ -199,9 +192,6 @@
         time: { data: [], filteredData: [], currentPage: 1, rowsPerPage: 25 }
     };
 
-    // ==========================================
-    // 🛠️ توابع تمیزکاری داده‌ها
-    // ==========================================
     function extractCustomFields(cfList) {
         if (!cfList || !Array.isArray(cfList)) return {};
         const result = {};
@@ -252,9 +242,6 @@
         try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
     }
 
-    // ==========================================
-    // ☁️ ذخیره در گیت‌هاب
-    // ==========================================
     function openGitHubModal() { document.getElementById('githubModal').style.display = 'flex'; }
     function closeGitHubModal() { document.getElementById('githubModal').style.display = 'none'; }
 
@@ -328,9 +315,6 @@
         }
     }
 
-    // ==========================================
-    // 🛠️ Drag & Drop
-    // ==========================================
     let draggedColumnIndex = null;
     let currentTableId = null;
 
@@ -425,9 +409,6 @@
         }));
     }
 
-    // ==========================================
-    // 🌙 تم
-    // ==========================================
     function toggleTheme() {
         document.body.classList.toggle('dark-mode');
         const isDark = document.body.classList.contains('dark-mode');
@@ -435,68 +416,14 @@
         if (rawIssues.length > 0 && document.getElementById('tab-2').classList.contains('active')) renderPerformance(); 
     }
 
-    // ==========================================
-    // 🔄 دریافت داده‌ها از Redmine (مستقیم)
-    // ==========================================
-    async function fetchFromRedmine() {
+    // 🌟 دکمه به‌روزرسانی جدید (فقط فایل data.json را می‌خواند)
+    async function refreshLocalData() {
         const btn = event.target;
         btn.innerText = '⏳ در حال دریافت...';
         btn.disabled = true;
-        
-        try {
-            // دریافت تسک‌ها
-            const issuesUrl = `${PROXY_URL}${encodeURIComponent(`${REDMINE_URL}/issues.json?status_id=*&limit=100&key=${API_KEY}`)}`;
-            let allIssues = [];
-            let offset = 0;
-            let hasMore = true;
-            
-            while(hasMore) {
-                const res = await fetch(issuesUrl.replace('offset=0', `offset=${offset}`));
-                if(!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                const items = data.issues || [];
-                allIssues.push(...items);
-                if(items.length < 100) hasMore = false;
-                else offset += 100;
-            }
-            
-            // دریافت زمان‌ها
-            const timeUrl = `${PROXY_URL}${encodeURIComponent(`${REDMINE_URL}/time_entries.json?limit=100&key=${API_KEY}`)}`;
-            let allTimes = [];
-            offset = 0;
-            hasMore = true;
-            
-            while(hasMore) {
-                const res = await fetch(timeUrl.replace('offset=0', `offset=${offset}`));
-                if(!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                const items = data.time_entries || [];
-                allTimes.push(...items);
-                if(items.length < 100) hasMore = false;
-                else offset += 100;
-            }
-
-            // پردازش و نمایش
-            rawIssues = allIssues.map(cleanIssueData);
-            rawTimeEntries = allTimes.map(cleanTimeData);
-            
-            // بروزرسانی لیست پروژه‌ها و کاربران در فیلترها
-            populatePerfFilters();
-            
-            // نمایش داده‌ها
-            document.getElementById('loading').style.display = 'none';
-            document.getElementById('main-content').style.display = 'block';
-            document.getElementById('error').style.display = 'none';
-            
-            initDashboard();
-            alert("✅ داده‌ها با موفقیت از Redmine دریافت شد!");
-            
-        } catch (error) {
-            alert(`❌ خطا در دریافت داده‌ها: ${error.message}`);
-        } finally {
-            btn.innerText = '🔄 به‌روزرسانی داده‌ها';
-            btn.disabled = false;
-        }
+        await fetchData();
+        btn.innerText = '🔄 به‌روزرسانی داده‌ها';
+        btn.disabled = false;
     }
 
     function switchTab(index) {
@@ -505,9 +432,6 @@
         if (index === 2) setTimeout(renderPerformance, 100);
     }
 
-    // ==========================================
-    // 🚀 شروع برنامه (با داده‌های پیش‌فرض)
-    // ==========================================
     async function fetchData() {
         document.getElementById('loading').style.display = 'block';
         document.getElementById('main-content').style.display = 'none';
