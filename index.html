@@ -34,7 +34,6 @@
         th, td { padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
         th { background-color: var(--table-header); font-weight: bold; position: relative; transition: background 0.2s; }
         
-        /* استایل برای درگ و دراپ */
         th[draggable="true"] { cursor: grab; }
         th[draggable="true"]:active { cursor: grabbing; }
         th.drag-over { background-color: #e3f2fd; border-right: 3px solid var(--primary); }
@@ -92,7 +91,6 @@
             <button class="tab-btn" onclick="switchTab(2)">📈 ماژول ۳: تحلیل عملکرد</button>
         </div>
 
-        <!-- ماژول ۱ -->
         <div id="tab-0" class="tab-content active">
             <div class="table-wrapper">
                 <table id="tasksTable">
@@ -107,7 +105,6 @@
             </div>
         </div>
 
-        <!-- ماژول ۲ -->
         <div id="tab-1" class="tab-content">
             <div class="table-wrapper">
                 <table id="timeTable">
@@ -122,7 +119,6 @@
             </div>
         </div>
 
-        <!-- ماژول ۳ -->
         <div id="tab-2" class="tab-content">
             <div class="filters">
                 <div class="filter-group">
@@ -154,14 +150,7 @@
                 <table id="performanceTable">
                     <thead>
                         <tr>
-                            <th>مسئول</th>
-                            <th>کل تسک‌ها</th>
-                            <th>در جریان</th>
-                            <th>تاخیر در جریان</th>
-                            <th>تمام شده</th>
-                            <th>زودتر از موعد</th>
-                            <th>با تاخیر</th>
-                            <th>به موقع</th>
+                            <th>مسئول</th><th>کل تسک‌ها</th><th>در جریان</th><th>تاخیر در جریان</th><th>تمام شده</th><th>زودتر از موعد</th><th>با تاخیر</th><th>به موقع</th>
                         </tr>
                     </thead>
                     <tbody id="performanceTableBody"></tbody>
@@ -171,7 +160,6 @@
     </div>
 </div>
 
-<!-- مودال ذخیره در گیت‌هاب -->
 <div id="githubModal" class="modal">
     <div class="modal-content">
         <h2>اتصال به گیت‌هاب</h2>
@@ -204,9 +192,6 @@
         time: { data: [], filteredData: [], currentPage: 1, rowsPerPage: 25 }
     };
 
-    // ==========================================
-    // 🛠️ توابع تمیزکاری داده‌ها
-    // ==========================================
     function extractCustomFields(cfList) {
         if (!cfList || !Array.isArray(cfList)) return {};
         const result = {};
@@ -243,58 +228,33 @@
         try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
     }
 
-    // ==========================================
-    // ☁️ ذخیره در گیت‌هاب
-    // ==========================================
-    function openGitHubModal() {
-        document.getElementById('githubModal').style.display = 'flex';
-    }
-    function closeGitHubModal() {
-        document.getElementById('githubModal').style.display = 'none';
-    }
+    function openGitHubModal() { document.getElementById('githubModal').style.display = 'flex'; }
+    function closeGitHubModal() { document.getElementById('githubModal').style.display = 'none'; }
 
     async function pushToGitHub() {
         const user = document.getElementById('ghUsername').value.trim();
         const repo = document.getElementById('ghRepo').value.trim();
         const token = document.getElementById('ghToken').value.trim();
-
-        if (!user || !repo || !token) {
-            alert("لطفاً همه فیلدها را پر کنید.");
-            return;
-        }
+        if (!user || !repo || !token) { alert("لطفاً همه فیلدها را پر کنید."); return; }
 
         const path = "dashboard_settings.json";
         const content = JSON.stringify(savedSettings, null, 2);
         const contentEncoded = btoa(unescape(encodeURIComponent(content)));
-
         const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/${path}`;
 
         try {
             let sha = null;
-            const getRes = await fetch(apiUrl, {
-                headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.v3+json" }
-            });
-            if (getRes.ok) {
-                const getData = await getRes.json();
-                sha = getData.sha;
-            }
+            const getRes = await fetch(apiUrl, { headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.v3+json" } });
+            if (getRes.ok) { const getData = await getRes.json(); sha = getData.sha; }
 
             const putRes = await fetch(apiUrl, {
                 method: 'PUT',
-                headers: {
-                    "Authorization": `Bearer ${token}`,
-                    "Accept": "application/vnd.github.v3+json",
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    message: "Update dashboard layout via UI",
-                    content: contentEncoded,
-                    ...(sha && { sha: sha })
-                })
+                headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.v3+json", "Content-Type": "application/json" },
+                body: JSON.stringify({ message: "Update layout", content: contentEncoded, ...(sha && { sha: sha }) })
             });
 
             if (putRes.ok) {
-                alert("✅ تنظیمات با موفقیت در گیت‌هاب ذخیره شد!");
+                alert("✅ تنظیمات در گیت‌هاب ذخیره شد!");
                 closeGitHubModal();
                 localStorage.setItem('gh_token', token);
                 localStorage.setItem('gh_user', user);
@@ -303,9 +263,7 @@
                 const err = await putRes.json();
                 throw new Error(`(${putRes.status}) ${err.message}`);
             }
-        } catch (e) {
-            alert(`❌ خطا: ${e.message}`);
-        }
+        } catch (e) { alert(`❌ خطا: ${e.message}`); }
     }
 
     async function loadSettingsFromGitHub() {
@@ -328,9 +286,6 @@
         return false;
     }
 
-    // ==========================================
-    // 💾 ذخیره محلی و ریست
-    // ==========================================
     function saveLocalLayout() {
         localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
         alert("✅ چیدمان در مرورگر ذخیره شد.");
@@ -346,9 +301,6 @@
         }
     }
 
-    // ==========================================
-    // 🛠️ Drag & Drop (اصلاح‌شده)
-    // ==========================================
     let draggedColumnIndex = null;
     let currentTableId = null;
 
@@ -358,38 +310,29 @@
         e.dataTransfer.effectAllowed = 'move';
         e.target.closest('th').style.opacity = '0.5';
     }
-    
     function handleDragOver(e) {
         e.preventDefault();
         e.dataTransfer.dropEffect = 'move';
         const th = e.target.closest('th');
         if (th) th.classList.add('drag-over');
     }
-    
     function handleDragLeave(e) {
         const th = e.target.closest('th');
         if (th) th.classList.remove('drag-over');
     }
-    
     function handleDrop(e, tableId, targetIndex) {
         e.preventDefault();
-        document.querySelectorAll('th').forEach(th => {
-            th.classList.remove('drag-over');
-            th.style.opacity = '1';
-        });
-        
+        document.querySelectorAll('th').forEach(th => { th.classList.remove('drag-over'); th.style.opacity = '1'; });
         if (draggedColumnIndex === null || tableId !== currentTableId) return;
 
-        // جابه‌جایی ستون‌ها در آرایه
-        const cols = tableColumns[tableId];
+        const cols = [...tableColumns[tableId]];
         const movedCol = cols.splice(draggedColumnIndex, 1)[0];
         cols.splice(targetIndex, 0, movedCol);
 
-        // ذخیره تنظیمات
         savedSettings[tableId].columns = cols;
         localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
 
-        // 🌟 بازسازی کامل هدر و بدنه (حل مشکل ناهماهنگی)
+        // 🌟 بازسازی امن هدر و بدنه برای جلوگیری از خطای col.key
         buildTableHeader(tableId, cols);
         renderTablePage(tableId);
         
@@ -405,7 +348,7 @@
             if (confirm("آیا از حذف این ستون مطمئن هستید؟")) {
                 savedSettings[tableId].hidden.push(tableColumns[tableId][colIndex].key_name);
                 localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
-                location.reload(); // رفرش برای اعمال حذف
+                location.reload();
             }
         } else {
             tableColumns[tableId][colIndex].label = newName;
@@ -416,9 +359,6 @@
         }
     }
 
-    // ==========================================
-    // 🌙 تم
-    // ==========================================
     function toggleTheme() {
         document.body.classList.toggle('dark-mode');
         const isDark = document.body.classList.contains('dark-mode');
@@ -441,16 +381,11 @@
         if (index === 2) setTimeout(renderPerformance, 100);
     }
 
-    // ==========================================
-    // 🚀 شروع برنامه
-    // ==========================================
     async function fetchData() {
         document.getElementById('loading').style.display = 'block';
         document.getElementById('main-content').style.display = 'none';
-        
         try {
             await loadSettingsFromGitHub();
-
             const response = await fetch(`data.json?t=${new Date().getTime()}`);
             if (!response.ok) throw new Error("فایل data.json پیدا نشد.");
             
@@ -466,7 +401,6 @@
             document.getElementById('loading').style.display = 'none';
             document.getElementById('main-content').style.display = 'block';
             document.getElementById('error').style.display = 'none';
-            
             initDashboard();
         } catch (error) {
             document.getElementById('loading').style.display = 'none';
@@ -487,14 +421,12 @@
         if(rawIssues.length > 0) {
             let taskKeys = Object.keys(rawIssues[0]);
             if(savedSettings.tasks.hidden) taskKeys = taskKeys.filter(k => !savedSettings.tasks.hidden.includes(k));
+            const taskCols = taskKeys.map(k => ({ label: k, key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-'), key_name: k }));
             
-            const taskCols = taskKeys.map(k => ({
-                label: k, key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-'), key_name: k
-            }));
-            
-            if(savedSettings.tasks.columns) {
-                tableColumns['tasks'] = savedSettings.tasks.columns.filter(c => taskKeys.includes(c.key_name));
-                if(tableColumns['tasks'].length === 0) tableColumns['tasks'] = taskCols;
+            // 🌟 محافظت: اگر تنظیمات ذخیره شده از آرایه نبود، نادیده بگیر
+            if(savedSettings.tasks.columns && Array.isArray(savedSettings.tasks.columns)) {
+                const validCols = savedSettings.tasks.columns.filter(c => c && c.key_name && typeof c.key === 'function');
+                tableColumns['tasks'] = validCols.length > 0 ? validCols : taskCols;
             } else {
                 tableColumns['tasks'] = taskCols;
             }
@@ -504,14 +436,11 @@
         if(rawTimeEntries.length > 0) {
             let timeKeys = Object.keys(rawTimeEntries[0]);
             if(savedSettings.time.hidden) timeKeys = timeKeys.filter(k => !savedSettings.time.hidden.includes(k));
-
-            const timeCols = timeKeys.map(k => ({
-                label: k, key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-'), key_name: k
-            }));
-
-            if(savedSettings.time.columns) {
-                tableColumns['time'] = savedSettings.time.columns.filter(c => timeKeys.includes(c.key_name));
-                if(tableColumns['time'].length === 0) tableColumns['time'] = timeCols;
+            const timeCols = timeKeys.map(k => ({ label: k, key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-'), key_name: k }));
+            
+            if(savedSettings.time.columns && Array.isArray(savedSettings.time.columns)) {
+                const validCols = savedSettings.time.columns.filter(c => c && c.key_name && typeof c.key === 'function');
+                tableColumns['time'] = validCols.length > 0 ? validCols : timeCols;
             } else {
                 tableColumns['time'] = timeCols;
             }
