@@ -185,9 +185,10 @@
     let rawTimeEntries = [];
     let tableColumns = {}; 
     
+    // 🌟 ساختار ساده‌تر برای تنظیمات
     let savedSettings = JSON.parse(localStorage.getItem('redmineDashboardSettings')) || {
-        tasks: { columnOrder: null, labels: {}, hidden: [] },
-        time: { columnOrder: null, labels: {}, hidden: [] }
+        tasks: { columnOrder: [], labels: {}, hidden: [] },
+        time: { columnOrder: [], labels: {}, hidden: [] }
     };
 
     const tableState = {
@@ -348,17 +349,18 @@
         document.querySelectorAll('th').forEach(th => { th.classList.remove('drag-over'); th.style.opacity = '1'; });
         if (draggedColumnIndex === null || tableId !== currentTableId) return;
 
-        let currentOrder = savedSettings[tableId].columnOrder;
-        if (!currentOrder) {
-            currentOrder = tableColumns[tableId].map(c => c.key_name);
-        }
-
+        // گرفتن ترتیب فعلی
+        let currentOrder = tableColumns[tableId].map(c => c.key_name);
+        
+        // جابه‌جایی در آرایه
         const movedKey = currentOrder.splice(draggedColumnIndex, 1)[0];
         currentOrder.splice(targetIndex, 0, movedKey);
 
+        // ذخیره در تنظیمات
         savedSettings[tableId].columnOrder = currentOrder;
         localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
 
+        // بازسازی
         rebuildColumns(tableId);
         buildTableHeader(tableId, tableColumns[tableId]);
         renderTablePage(tableId);
@@ -367,20 +369,17 @@
         currentTableId = null;
     }
 
-    // 🌟 حذف ستون (با تایید و رفرش)
+    // 🌟 حذف ستون
     function deleteColumn(tableId, colIndex) {
         const colName = tableColumns[tableId][colIndex].label;
         if (confirm(`آیا از حذف ستون "${colName}" مطمئن هستید؟`)) {
             const colKey = tableColumns[tableId][colIndex].key_name;
             
-            // ۱. اضافه کردن به لیست حذف شده‌ها
             if (!savedSettings[tableId].hidden) savedSettings[tableId].hidden = [];
             if (!savedSettings[tableId].hidden.includes(colKey)) {
                 savedSettings[tableId].hidden.push(colKey);
             }
-            // ۲. ذخیره در حافظه
             localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
-            // ۳. رفرش صفحه
             location.reload();
         }
     }
@@ -405,20 +404,31 @@
         if (rawData.length === 0) return;
 
         const allKeys = Object.keys(rawData[0]);
-        let order = savedSettings[tableId].columnOrder;
         const hidden = savedSettings[tableId].hidden || [];
         const labels = savedSettings[tableId].labels || {};
+        
+        // فیلتر کردن کلیدهای مخفی
+        let visibleKeys = allKeys.filter(k => !hidden.includes(k));
 
-        if (!order) order = allKeys;
-        order = order.filter(k => allKeys.includes(k) && !hidden.includes(k));
-
-        allKeys.forEach(k => {
-            if (!order.includes(k) && !hidden.includes(k)) {
-                order.push(k);
+        // اعمال ترتیب ذخیره شده
+        let order = savedSettings[tableId].columnOrder || [];
+        let finalKeys = [];
+        
+        // اول کلیدهایی که در ترتیب ذخیره شده هستند و مخفی نیستند
+        order.forEach(k => {
+            if (visibleKeys.includes(k) && !finalKeys.includes(k)) {
+                finalKeys.push(k);
+            }
+        });
+        
+        // بعد کلیدهای جدیدی که در ترتیب نبودند
+        visibleKeys.forEach(k => {
+            if (!finalKeys.includes(k)) {
+                finalKeys.push(k);
             }
         });
 
-        tableColumns[tableId] = order.map(k => ({
+        tableColumns[tableId] = finalKeys.map(k => ({
             label: labels[k] || k,
             key_name: k,
             key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-')
