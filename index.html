@@ -91,7 +91,6 @@
             <button class="tab-btn" onclick="switchTab(2)">📈 ماژول ۳: تحلیل عملکرد</button>
         </div>
 
-        <!-- ماژول ۱ -->
         <div id="tab-0" class="tab-content active">
             <div class="table-wrapper">
                 <table id="tasksTable">
@@ -106,7 +105,6 @@
             </div>
         </div>
 
-        <!-- ماژول ۲ -->
         <div id="tab-1" class="tab-content">
             <div class="table-wrapper">
                 <table id="timeTable">
@@ -121,7 +119,6 @@
             </div>
         </div>
 
-        <!-- ماژول ۳ -->
         <div id="tab-2" class="tab-content">
             <div class="filters">
                 <div class="filter-group">
@@ -185,7 +182,6 @@
     let rawTimeEntries = [];
     let tableColumns = {}; 
     
-    // ساختار تنظیمات: فقط ترتیب نام‌ها، نام‌های تغییر یافته و حذف شده‌ها ذخیره می‌شوند
     let savedSettings = JSON.parse(localStorage.getItem('redmineDashboardSettings')) || {
         tasks: { columnOrder: null, labels: {}, hidden: [] },
         time: { columnOrder: null, labels: {}, hidden: [] }
@@ -216,6 +212,8 @@
         if (typeof obj === 'object' && obj.name) return obj.name;
         return String(obj);
     }
+
+    // تمیزکاری تسک‌ها
     function cleanIssueData(d) {
         const cleaned = { ...d };
         cleaned.project = getNestedName(d.project);
@@ -230,6 +228,23 @@
         delete cleaned.custom_fields;
         return cleaned;
     }
+
+    // 🌟 تمیزکاری زمان‌ها (اضافه شده)
+    function cleanTimeData(d) {
+        const cleaned = { ...d };
+        cleaned.user = getNestedName(d.user);
+        cleaned.project = getNestedName(d.project);
+        cleaned.issue = d.issue ? d.issue.id : '-';
+        cleaned.activity = getNestedName(d.activity);
+        
+        // تجزیه فیلدهای سفارشی در زمان‌ها
+        const cfs = extractCustomFields(d.custom_fields);
+        Object.keys(cfs).forEach(key => { cleaned[key] = cfs[key]; });
+        delete cleaned.custom_fields;
+        
+        return cleaned;
+    }
+
     function formatDate(dateStr) {
         if (!dateStr) return '-';
         try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
@@ -338,7 +353,6 @@
         document.querySelectorAll('th').forEach(th => { th.classList.remove('drag-over'); th.style.opacity = '1'; });
         if (draggedColumnIndex === null || tableId !== currentTableId) return;
 
-        // گرفتن ترتیب فعلی (اگر ذخیره نشده بود، از ترتیب فعلی ستون‌ها استفاده کن)
         let currentOrder = savedSettings[tableId].columnOrder;
         if (!currentOrder) {
             currentOrder = tableColumns[tableId].map(c => c.key_name);
@@ -371,7 +385,7 @@
                     savedSettings[tableId].hidden.push(colKey);
                 }
                 localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
-                location.reload(); // رفرش برای اعمال حذف
+                location.reload();
             }
         } else {
             if (!savedSettings[tableId].labels) savedSettings[tableId].labels = {};
@@ -384,7 +398,6 @@
         }
     }
 
-    // بازسازی آرایه ستون‌ها بر اساس ترتیب و نام‌های ذخیره شده
     function rebuildColumns(tableId) {
         const rawData = tableId === 'tasks' ? rawIssues : rawTimeEntries;
         if (rawData.length === 0) return;
@@ -394,20 +407,15 @@
         const hidden = savedSettings[tableId].hidden || [];
         const labels = savedSettings[tableId].labels || {};
 
-        // اگر ترتیبی ذخیره نشده بود، از ترتیب اصلی استفاده کن
         if (!order) order = allKeys;
-
-        // فیلتر کردن ستون‌های حذف شده و ستون‌هایی که در داده‌ها نیستند
         order = order.filter(k => allKeys.includes(k) && !hidden.includes(k));
 
-        // اضافه کردن ستون‌هایی که در داده‌ها هستند اما در order نیستند (مثلاً داده‌های جدید)
         allKeys.forEach(k => {
             if (!order.includes(k) && !hidden.includes(k)) {
                 order.push(k);
             }
         });
 
-        // ساخت آرایه آبجکت‌های ستون با توابع لازم
         tableColumns[tableId] = order.map(k => ({
             label: labels[k] || k,
             key_name: k,
@@ -453,12 +461,7 @@
             
             const data = await response.json();
             rawIssues = (data.issues || data).map(cleanIssueData);
-            rawTimeEntries = (data.time_entries || []).map(d => {
-                const cleaned = { ...d };
-                cleaned.user = getNestedName(d.user);
-                cleaned.issue = d.issue ? d.issue.id : '-';
-                return cleaned;
-            });
+            rawTimeEntries = (data.time_entries || []).map(cleanTimeData); // 🌟 استفاده از تابع تمیزکاری جدید
             
             document.getElementById('loading').style.display = 'none';
             document.getElementById('main-content').style.display = 'block';
