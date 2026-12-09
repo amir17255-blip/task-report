@@ -2,11 +2,11 @@
   "tasks": {
     "columns": [
       {
-        "label": "id",
+        "label": "شناسه",
         "key_name": "id"
       },
       {
-        "label": "project",
+        "label": "پروژه",
         "key_name": "project"
       },
       {
