@@ -251,7 +251,6 @@
     function closeGitHubModal() {
         document.getElementById('githubModal').style.display = 'none';
     }
-
     async function pushToGitHub() {
         const user = document.getElementById('ghUsername').value.trim();
         const repo = document.getElementById('ghRepo').value.trim();
@@ -262,53 +261,64 @@
             return;
         }
 
-        const path = "dashboard_settings.json"; // فایلی که تنظیمات را در آن ذخیره می‌کنیم
+        const path = "dashboard_settings.json"; 
         const content = JSON.stringify(savedSettings, null, 2);
-        const contentEncoded = btoa(unescape(encodeURIComponent(content))); // تبدیل به Base64
+        const contentEncoded = btoa(unescape(encodeURIComponent(content))); 
 
         const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/${path}`;
 
         try {
-            // ۱. بررسی اینکه آیا فایل از قبل وجود دارد؟ (برای گرفتن SHA)
+            // ۱. بررسی وجود فایل
             let sha = null;
             const getRes = await fetch(apiUrl, {
-                headers: { "Authorization": `token ${token}`, "Accept": "application/vnd.github.v3+json" }
+                headers: { 
+                    "Authorization": `Bearer ${token}`, // استفاده از Bearer به جای token
+                    "Accept": "application/vnd.github.v3+json" 
+                }
             });
-            if (getRes.ok) {
+            
+            if (getRes.status === 200) {
                 const getData = await getRes.json();
                 sha = getData.sha;
+            } else if (getRes.status === 404) {
+                // فایل وجود ندارد، اشکالی ندارد. در مرحله بعد ساخته می‌شود.
+                console.log("فایل تنظیمات وجود ندارد، در حال ساخت...");
+            } else {
+                const errData = await getRes.json();
+                throw new Error(`خطا در بررسی فایل (${getRes.status}): ${errData.message}`);
             }
 
             // ۲. ارسال فایل (ایجاد یا آپدیت)
             const putRes = await fetch(apiUrl, {
                 method: 'PUT',
                 headers: {
-                    "Authorization": `token ${token}`,
+                    "Authorization": `Bearer ${token}`,
                     "Accept": "application/vnd.github.v3+json",
                     "Content-Type": "application/json"
                 },
                 body: JSON.stringify({
                     message: "Update dashboard layout via UI",
                     content: contentEncoded,
-                    sha: sha // اگر فایل قبلا بوده، برای آپدیت نیاز است
+                    ...(sha && { sha: sha }) // فقط اگر فایل از قبل بود، sha را بفرست
                 })
             });
 
             if (putRes.ok) {
-                alert("✅ تنظیمات با موفقیت در گیت‌هاب ذخیره شد! از این پس همه کاربران این چیدمان را می‌بینند.");
+                alert("✅ تنظیمات با موفقیت در گیت‌هاب ذخیره شد!");
                 closeGitHubModal();
-                // ذخیره توکن در حافظه (برای آپدیت‌های بعدی در همین جلسه)
                 localStorage.setItem('gh_token', token);
                 localStorage.setItem('gh_user', user);
                 localStorage.setItem('gh_repo', repo);
             } else {
                 const err = await putRes.json();
-                alert(`❌ خطا در ذخیره: ${err.message}`);
+                throw new Error(`خطا در ذخیره (${putRes.status}): ${err.message}`);
             }
         } catch (e) {
-            alert(`❌ خطای شبکه: ${e.message}`);
+            alert(`❌ خطا: ${e.message}`);
+            console.error(e);
         }
     }
+
 
     // بارگذاری تنظیمات از گیت‌هاب هنگام باز شدن صفحه
     async function loadSettingsFromGitHub() {
