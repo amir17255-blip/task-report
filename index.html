@@ -75,6 +75,9 @@
     // ==========================================
     // 📥 دریافت داده از API
     // ==========================================
+      // ==========================================
+    // 📥 دریافت داده از API با استفاده از پروکسی
+    // ==========================================
     async function fetchData() {
         document.getElementById('loading').style.display = 'block';
         document.getElementById('error').style.display = 'none';
@@ -86,7 +89,13 @@
 
         try {
             while (hasMore) {
-                const response = await fetch(`${API_URL}?status_id=*&limit=${PAGE_SIZE}&offset=${offset}`, {
+                // آدرس اصلی Redmine
+                const targetUrl = `${API_URL}?status_id=*&limit=${PAGE_SIZE}&offset=${offset}`;
+                
+                // استفاده از پروکسی برای دور زدن خطای CORS
+                const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
+
+                const response = await fetch(proxyUrl, {
                     method: 'GET',
                     headers: {
                         'Accept': 'application/json',
@@ -106,7 +115,6 @@
                 } else {
                     rawData = rawData.concat(issues);
                     offset += PAGE_SIZE;
-                    // اگر تعداد رکوردهای دریافتی کمتر از سایز صفحه بود، یعنی صفحه آخر است
                     if (issues.length < PAGE_SIZE) {
                         hasMore = false;
                     }
