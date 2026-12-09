@@ -1,0 +1,32 @@
+name: Update Redmine Data
+
+on:
+  schedule:
+    - cron: '0 * * * *' # اجرا در هر ساعت
+  workflow_dispatch: # اجازه اجرای دستی
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Fetch Data
+        run: python fetch_data.py
+
+      - name: Commit and Push changes
+        run: |
+          git config --global user.name 'GitHub Action'
+          git config --global user.email 'action@github.com'
+          git add data.json
+          git commit -m "Update data.json automatically" || echo "No changes to commit"
+          git push
