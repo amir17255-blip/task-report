@@ -85,54 +85,22 @@
         document.getElementById('loading').style.display = 'block';
         document.getElementById('error').style.display = 'none';
         document.getElementById('dashboard').style.display = 'none';
-        rawData = [];
-
-        let offset = 0;
-        let hasMore = true;
 
         try {
-            while (hasMore) {
-                // 🌟 کلید API را به عنوان پارامتر در URL قرار می‌دهیم (key=...)
-                const targetUrl = `${API_URL}?status_id=*&limit=${PAGE_SIZE}&offset=${offset}&key=${API_KEY}`;
-                
-                // استفاده از پروکسی
-                const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
-
-                const response = await fetch(proxyUrl, {
-                    method: 'GET',
-                    headers: {
-                        'Accept': 'application/json'
-                        // دیگر نیازی به X-Redmine-API-Key نیست چون در URL فرستادیم
-                    }
-                });
-
-                if (!response.ok) {
-                    throw new Error(`خطای HTTP: ${response.status} - دسترسی رد شد. کلید API را بررسی کنید.`);
-                }
-
-                const data = await response.json();
-                const issues = data.issues || [];
-
-                if (issues.length === 0) {
-                    hasMore = false;
-                } else {
-                    rawData = rawData.concat(issues);
-                    offset += PAGE_SIZE;
-                    if (issues.length < PAGE_SIZE) {
-                        hasMore = false;
-                    }
-                }
-            }
-
+            // خواندن فایل JSON که توسط GitHub Actions ساخته شده است
+            const response = await fetch('data.json');
+            if (!response.ok) throw new Error("فایل data.json پیدا نشد.");
+            
+            rawData = await response.json();
+            
             document.getElementById('loading').style.display = 'none';
             document.getElementById('dashboard').style.display = 'block';
-            
             processAndRender();
 
         } catch (error) {
             document.getElementById('loading').style.display = 'none';
             document.getElementById('error').style.display = 'block';
-            document.getElementById('error').innerText = `❌ خطا در دریافت داده‌ها: ${error.message}`;
+            document.getElementById('error').innerText = `❌ خطا: ${error.message}`;
         }
     }
 
