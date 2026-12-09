@@ -78,6 +78,9 @@
       // ==========================================
     // 📥 دریافت داده از API با استفاده از پروکسی
     // ==========================================
+    // ==========================================
+    // 📥 دریافت داده از API با استفاده از پروکسی
+    // ==========================================
     async function fetchData() {
         document.getElementById('loading').style.display = 'block';
         document.getElementById('error').style.display = 'none';
@@ -89,17 +92,17 @@
 
         try {
             while (hasMore) {
-                // آدرس اصلی Redmine
-                const targetUrl = `${API_URL}?status_id=*&limit=${PAGE_SIZE}&offset=${offset}`;
+                // 🌟 کلید API را به عنوان پارامتر در URL قرار می‌دهیم (key=...)
+                const targetUrl = `${API_URL}?status_id=*&limit=${PAGE_SIZE}&offset=${offset}&key=${API_KEY}`;
                 
-                // استفاده از پروکسی برای دور زدن خطای CORS
+                // استفاده از پروکسی
                 const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`;
 
                 const response = await fetch(proxyUrl, {
                     method: 'GET',
                     headers: {
-                        'Accept': 'application/json',
-                        'X-Redmine-API-Key': API_KEY
+                        'Accept': 'application/json'
+                        // دیگر نیازی به X-Redmine-API-Key نیست چون در URL فرستادیم
                     }
                 });
 
