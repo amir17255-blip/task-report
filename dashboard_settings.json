@@ -113,7 +113,36 @@
     "hidden": [],
     "labels": {
       "id": "شناسه"
-    }
+    },
+    "columnOrder": [
+      "project",
+      "id",
+      "tracker",
+      "status",
+      "priority",
+      "author",
+      "assigned_to",
+      "category",
+      "subject",
+      "description",
+      "start_date",
+      "due_date",
+      "done_ratio",
+      "is_private",
+      "estimated_hours",
+      "total_estimated_hours",
+      "spent_hours",
+      "total_spent_hours",
+      "created_on",
+      "updated_on",
+      "closed_on",
+      "Workload tag",
+      "Actual start date",
+      "Completion date",
+      "Numerical priority",
+      "Delay Confirmation",
+      "Estimated days"
+    ]
   },
   "time": {
     "columns": null,
