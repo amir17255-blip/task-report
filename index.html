@@ -14,31 +14,31 @@
     <style>
         :root { --primary: #1976d2; --bg: #f4f7f6; --card-bg: #ffffff; --text: #2c3e50; }
         body { font-family: 'Vazirmatn', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; }
-        .container { max-width: 1400px; margin: 0 auto; }
+        .container { max-width: 98%; margin: 0 auto; }
         h1 { text-align: center; margin-bottom: 30px; }
+        
+        /* تب‌ها */
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
         .tab-btn { padding: 12px 24px; background: white; border: none; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn'; font-size: 1rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: 0.3s; }
         .tab-btn.active { background: var(--primary); color: white; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
         
-        /* ماژول ۱: جدول */
-        .table-container { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; text-align: right; }
-        th, td { padding: 12px; border-bottom: 1px solid #eee; }
-        th { background-color: #f8f9fa; cursor: pointer; }
-        .filter-input { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; }
+        /* جداول و فیلترها */
+        .table-wrapper { background: var(--card-bg); border-radius: 12px; padding: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.9rem; }
+        th, td { padding: 8px; border-bottom: 1px solid #eee; white-space: nowrap; }
+        th { background-color: #f8f9fa; font-weight: bold; }
         
-        /* ماژول ۲ و ۳: کارت‌ها و نمودارها */
-        .filters { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 20px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
-        .filter-group { display: flex; flex-direction: column; min-width: 200px; }
-        .filter-group label { font-weight: bold; margin-bottom: 5px; color: #555; }
-        .filter-group select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-family: 'Vazirmatn'; }
+        /* فیلترهای ترکیبی */
+        .filter-cell { padding: 4px; }
+        .filter-cell input { width: 100%; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 4px; }
+        .filter-cell select { width: 100%; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; font-size: 0.8rem; }
+        
+        /* بقیه استایل‌ها */
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .card { background: white; border-radius: 12px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
         .full-width { grid-column: 1 / -1; }
-        
-        /* رادیو باتن */
         .radio-group { display: flex; gap: 15px; margin-bottom: 20px; background: white; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
         .radio-group label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; }
         
@@ -53,99 +53,49 @@
 <div class="container">
     <h1>📊 داشبورد مدیریتی پروژه (Redmine)</h1>
     
-    <div id="loading">⏳ در حال بارگذاری داده‌ها از سرور...</div>
+    <div id="loading">⏳ در حال بارگذاری داده‌ها...</div>
     <div id="error"></div>
     
     <div id="main-content" style="display:none;">
-        <!-- تب‌ها -->
         <div class="tabs">
             <button class="tab-btn active" onclick="switchTab(0)">📋 ماژول ۱: جدول تسک‌ها</button>
             <button class="tab-btn" onclick="switchTab(1)">⏱️ ماژول ۲: گزارش زمان‌ها</button>
             <button class="tab-btn" onclick="switchTab(2)">📈 ماژول ۳: تحلیل عملکرد</button>
         </div>
 
-        <!-- ========================================== -->
-        <!-- ماژول ۱: جدول تسک‌ها با فیلتر کامل -->
-        <!-- ========================================== -->
+        <!-- ماژول ۱ -->
         <div id="tab-0" class="tab-content active">
-            <div class="table-container">
+            <div class="table-wrapper">
                 <table id="tasksTable">
-                    <thead>
-                        <tr>
-                            <th onclick="sortTable(0)">ID</th>
-                            <th onclick="sortTable(1)">موضوع</th>
-                            <th onclick="sortTable(2)">پروژه</th>
-                            <th onclick="sortTable(3)">وضعیت</th>
-                            <th onclick="sortTable(4)">مسئول</th>
-                            <th onclick="sortTable(5)">زمان صرف شده</th>
-                            <th onclick="sortTable(6)">تاریخ ایجاد</th>
-                        </tr>
-                        <tr>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(0, this.value)" placeholder="فیلتر ID..."></td>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(1, this.value)" placeholder="فیلتر موضوع..."></td>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(2, this.value)" placeholder="فیلتر پروژه..."></td>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(3, this.value)" placeholder="فیلتر وضعیت..."></td>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(4, this.value)" placeholder="فیلتر مسئول..."></td>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(5, this.value)" placeholder="فیلتر زمان..."></td>
-                            <td><input type="text" class="filter-input" onkeyup="filterTable(6, this.value)" placeholder="فیلتر تاریخ..."></td>
-                        </tr>
-                    </thead>
-                    <tbody id="tableBody">
-                        <!-- داده‌ها با جاوااسکریپت اضافه می‌شوند -->
-                    </tbody>
+                    <thead id="tasksThead"></thead>
+                    <tbody id="tasksTbody"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- ========================================== -->
-        <!-- ماژول ۲: گزارش زمان‌ها (Time Entries) -->
-        <!-- ========================================== -->
+        <!-- ماژول ۲ -->
         <div id="tab-1" class="tab-content">
-            <div class="filters">
-                <div class="filter-group">
-                    <label>فیلتر پروژه:</label>
-                    <select id="filterProjectTime"><option value="all">همه</option></select>
-                </div>
-                <div class="filter-group">
-                    <label>فیلتر مسئول:</label>
-                    <select id="filterAssigneeTime"><option value="all">همه</option></select>
-                </div>
-            </div>
-            <div class="table-container">
+            <div class="table-wrapper">
                 <table id="timeTable">
-                    <thead>
-                        <tr>
-                            <th>ID تسک</th>
-                            <th>کاربر</th>
-                            <th>ساعت کارکرد</th>
-                            <th>تاریخ ثبت</th>
-                            <th>توضیحات</th>
-                        </tr>
-                    </thead>
-                    <tbody id="timeTableBody">
-                        <!-- داده‌ها با جاوااسکریپت اضافه می‌شوند -->
-                    </tbody>
+                    <thead id="timeThead"></thead>
+                    <tbody id="timeTbody"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- ========================================== -->
-        <!-- ماژول ۳: تحلیل عملکرد و تاریخ‌ها -->
-        <!-- ========================================== -->
+        <!-- ماژول ۳ -->
         <div id="tab-2" class="tab-content">
-            <!-- فیلترهای اصلی -->
-            <div class="filters">
+            <div class="filters" style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 20px;">
                 <div class="filter-group">
                     <label>فیلتر پروژه:</label>
-                    <select id="filterProjectPerf"><option value="all">همه</option></select>
+                    <select id="filterProjectPerf" onchange="renderPerformance()"><option value="all">همه</option></select>
                 </div>
                 <div class="filter-group">
                     <label>فیلتر مسئول:</label>
-                    <select id="filterAssigneePerf"><option value="all">همه</option></select>
+                    <select id="filterAssigneePerf" onchange="renderPerformance()"><option value="all">همه</option></select>
                 </div>
             </div>
             
-            <!-- رادیو باتن بازه زمانی -->
             <div class="radio-group">
                 <label><input type="radio" name="timeRange" value="all" checked onchange="renderPerformance()"> کل زمان‌ها</label>
                 <label><input type="radio" name="timeRange" value="daily" onchange="renderPerformance()"> روزانه</label>
@@ -160,7 +110,7 @@
                 <div class="card full-width" id="chartSpent"></div>
             </div>
             
-            <div class="table-container" style="margin-top: 20px;">
+            <div class="table-wrapper" style="margin-top: 20px;">
                 <h3>جدول جزئیات عملکرد</h3>
                 <table id="performanceTable">
                     <thead>
@@ -175,9 +125,7 @@
                             <th>به موقع</th>
                         </tr>
                     </thead>
-                    <tbody id="performanceTableBody">
-                        <!-- داده‌ها با جاوااسکریپت اضافه می‌شوند -->
-                    </tbody>
+                    <tbody id="performanceTableBody"></tbody>
                 </table>
             </div>
         </div>
@@ -185,167 +133,155 @@
 </div>
 
 <script>
-    // ==========================================
-    // ⚙️ متغیرهای سراسری
-    // ==========================================
-    let rawIssues = [];      // داده‌های تسک‌ها
-    let rawTimeEntries = []; // داده‌های ثبت زمان
-    let currentTab = 0;
+    let rawIssues = [];
+    let rawTimeEntries = [];
 
-    // ==========================================
-    // 🛠️ توابع کمکی
-    // ==========================================
-    function getProjectName(d) { return d.project && d.project.name ? d.project.name : 'نامشخص'; }
-    function getStatusName(d) { return d.status && d.status.name ? d.status.name : 'نامشخص'; }
+    // استخراج نام از ساختار تودرتو
+    function getProjectName(d) { return d.project && d.project.name ? d.project.name : '-'; }
+    function getStatusName(d) { return d.status && d.status.name ? d.status.name : '-'; }
     function getAssigneeName(d) { return d.assigned_to && d.assigned_to.name ? d.assigned_to.name : 'تعیین نشده'; }
-    function formatDate(dateStr) { 
-        if (!dateStr) return '-';
-        return new Date(dateStr).toLocaleDateString('fa-IR'); 
+    function getCustomField(d, fieldName) {
+        if (!d.custom_fields) return null;
+        const field = d.custom_fields.find(f => f.name === fieldName);
+        return field ? field.value : null;
     }
 
-    // ==========================================
-    // 🔄 تغییر تب
-    // ==========================================
+    function formatDate(dateStr) {
+        if (!dateStr) return '-';
+        try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
+    }
+
     function switchTab(index) {
-        currentTab = index;
         document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('active', i === index));
         document.querySelectorAll('.tab-content').forEach((content, i) => content.classList.toggle('active', i === index));
-        
-        // رفرش کردن نمودارها هنگام تغییر تب (به دلیل مشکل رندر در تب‌های مخفی)
-        if (index === 2) {
-            setTimeout(renderPerformance, 100);
-        }
+        if (index === 2) setTimeout(renderPerformance, 100);
     }
 
-    // ==========================================
-    // 📥 دریافت داده‌ها از فایل data.json
-    // ==========================================
     async function fetchData() {
         try {
             const response = await fetch('data.json');
             if (!response.ok) throw new Error("فایل data.json پیدا نشد.");
             
             const data = await response.json();
-            
-            // اگر ساختار فایل شامل issues و time_entries بود
-            if (data.issues) {
-                rawIssues = data.issues;
-                rawTimeEntries = data.time_entries || [];
-            } else {
-                // اگر فقط آرایه تسک‌ها بود
-                rawIssues = data;
-                rawTimeEntries = []; 
-            }
+            rawIssues = data.issues || data;
+            rawTimeEntries = data.time_entries || [];
             
             document.getElementById('loading').style.display = 'none';
             document.getElementById('main-content').style.display = 'block';
             
             initDashboard();
-
         } catch (error) {
             document.getElementById('loading').style.display = 'none';
             document.getElementById('error').style.display = 'block';
-            document.getElementById('error').innerText = `❌ خطا در بارگذاری: ${error.message}`;
+            document.getElementById('error').innerText = `❌ خطا: ${error.message}`;
         }
     }
 
-    // ==========================================
-    // 🚀 راه‌اندازی اولیه داشبورد
-    // ==========================================
     function initDashboard() {
-        renderTable();
-        populateFilters();
-        renderTimeTable();
+        renderDynamicTable('tasks', rawIssues, [
+            { label: 'ID', key: d => d.id },
+            { label: 'موضوع', key: d => d.subject },
+            { label: 'پروژه', key: d => getProjectName(d) },
+            { label: 'وضعیت', key: d => getStatusName(d) },
+            { label: 'مسئول', key: d => getAssigneeName(d) },
+            { label: 'زمان صرف شده', key: d => d.spent_hours || 0 },
+            { label: 'تاریخ ایجاد', key: d => formatDate(d.created_on) },
+            { label: 'تاریخ موعد', key: d => formatDate(d.due_date) },
+            { label: 'تاریخ اتمام واقعی', key: d => formatDate(getCustomField(d, 'Completion date')) },
+            { label: 'تگ بار کاری', key: d => getCustomField(d, 'Workload tag') || '-' }
+        ]);
+
+        renderDynamicTable('time', rawTimeEntries, [
+            { label: 'ID تسک', key: d => d.issue ? d.issue.id : '-' },
+            { label: 'کاربر', key: d => d.user ? d.user.name : '-' },
+            { label: 'ساعت کارکرد', key: d => d.hours || 0 },
+            { label: 'تاریخ ثبت', key: d => formatDate(d.spent_on) },
+            { label: 'توضیحات', key: d => d.comments || '-' }
+        ]);
+
+        populatePerfFilters();
         renderPerformance();
     }
 
-    // ==========================================
-    // 📋 ماژول ۱: رندر جدول تسک‌ها
-    // ==========================================
-    function renderTable() {
-        const tbody = document.getElementById('tableBody');
-        tbody.innerHTML = '';
-        rawIssues.forEach(d => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${d.id || '-'}</td>
-                <td>${d.subject || '-'}</td>
-                <td>${getProjectName(d)}</td>
-                <td>${getStatusName(d)}</td>
-                <td>${getAssigneeName(d)}</td>
-                <td>${d.spent_hours || 0}</td>
-                <td>${formatDate(d.created_on)}</td>
+    // تابع داینامیک برای ساخت جدول با فیلترهای متنی و کشویی
+    function renderDynamicTable(tableId, data, columns) {
+        const thead = document.getElementById(`${tableId}Thead`);
+        const tbody = document.getElementById(`${tableId}Tbody`);
+        
+        // ساخت هدر و فیلترها
+        let headerHtml = '<tr>';
+        let filterHtml = '<tr>';
+        
+        columns.forEach((col, index) => {
+            headerHtml += `<th>${col.label}</th>`;
+            
+            // جمع‌آوری مقادیر یکتا برای دراپ‌داون
+            const uniqueValues = [...new Set(data.map(d => col.key(d)).filter(v => v && v !== '-'))].sort();
+            
+            filterHtml += `
+                <th class="filter-cell">
+                    <input type="text" placeholder="سرچ..." onkeyup="applyFilters('${tableId}', ${index})" id="${tableId}-search-${index}">
+                    <select onchange="applyFilters('${tableId}', ${index})" id="${tableId}-select-${index}">
+                        <option value="">همه</option>
+                        ${uniqueValues.map(v => `<option value="${v}">${v}</option>`).join('')}
+                    </select>
+                </th>
             `;
-            tbody.appendChild(tr);
         });
+        headerHtml += '</tr>';
+        filterHtml += '</tr>';
+        
+        thead.innerHTML = headerHtml + filterHtml;
+        
+        // ساخت بدنه
+        let bodyHtml = '';
+        data.forEach(d => {
+            bodyHtml += '<tr>';
+            columns.forEach(col => {
+                bodyHtml += `<td>${col.key(d)}</td>`;
+            });
+            bodyHtml += '</tr>';
+        });
+        tbody.innerHTML = bodyHtml;
     }
 
-    // فیلتر کردن جدول
-    function filterTable(colIndex, value) {
-        const rows = document.querySelectorAll('#tableBody tr');
+    // تابع اعمال فیلتر ترکیبی (سرچ + دراپ‌داون)
+    function applyFilters(tableId, colIndex) {
+        const searchVal = document.getElementById(`${tableId}-search-${colIndex}`).value.toLowerCase();
+        const selectVal = document.getElementById(`${tableId}-select-${colIndex}`).value;
+        const rows = document.querySelectorAll(`#${tableId}Tbody tr`);
+        
         rows.forEach(row => {
-            const cell = row.cells[colIndex].innerText.toLowerCase();
-            row.style.display = cell.includes(value.toLowerCase()) ? '' : 'none';
+            const cellText = row.cells[colIndex].innerText.trim();
+            const matchSearch = cellText.toLowerCase().includes(searchVal);
+            const matchSelect = selectVal === "" || cellText === selectVal;
+            row.style.display = (matchSearch && matchSelect) ? '' : 'none';
         });
     }
 
-    // مرتب‌سازی جدول (ساده)
-    let sortDirection = {};
-    function sortTable(colIndex) {
-        const table = document.getElementById('tasksTable');
-        const tbody = document.getElementById('tableBody');
-        const rows = Array.from(tbody.querySelectorAll('tr'));
-        
-        sortDirection[colIndex] = !sortDirection[colIndex];
-        const dir = sortDirection[colIndex] ? 1 : -1;
-        
-        rows.sort((a, b) => {
-            const valA = a.cells[colIndex].innerText;
-            const valB = b.cells[colIndex].innerText;
-            return valA.localeCompare(valB, undefined, {numeric: true}) * dir;
-        });
-        
-        rows.forEach(row => tbody.appendChild(row));
+    function populatePerfFilters() {
+        const projects = [...new Set(rawIssues.map(d => getProjectName(d)).filter(Boolean))];
+        const assignees = [...new Set(rawIssues.map(d => getAssigneeName(d)).filter(Boolean))];
+
+        const projSelect = document.getElementById('filterProjectPerf');
+        projects.forEach(p => projSelect.add(new Option(p, p)));
+
+        const assignSelect = document.getElementById('filterAssigneePerf');
+        assignees.forEach(a => assignSelect.add(new Option(a, a)));
     }
 
-    // ==========================================
-    // ⏱️ ماژول ۲: رندر گزارش زمان‌ها
-    // ==========================================
-    function renderTimeTable() {
-        const tbody = document.getElementById('timeTableBody');
-        tbody.innerHTML = '';
-        if (rawTimeEntries.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;">داده‌ای برای نمایش وجود ندارد (یا در فایل data.json موجود نیست).</td></tr>';
-            return;
-        }
-        rawTimeEntries.forEach(d => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${d.issue ? d.issue.id : '-'}</td>
-                <td>${d.user ? d.user.name : '-'}</td>
-                <td>${d.hours || 0}</td>
-                <td>${formatDate(d.spent_on)}</td>
-                <td>${d.comments || '-'}</td>
-            `;
-            tbody.appendChild(tr);
-        });
-    }
-
-    // ==========================================
-    // 📈 ماژول ۳: تحلیل عملکرد و تاریخ‌ها
-    // ==========================================
+    // منطق اصلاح‌شده برای محاسبه تاخیر با استفاده از فیلد سفارشی Completion date
     function renderPerformance() {
-        // ۱. فیلتر کردن داده‌ها
         const filterProject = document.getElementById('filterProjectPerf').value;
         const filterAssignee = document.getElementById('filterAssigneePerf').value;
         const timeRange = document.querySelector('input[name="timeRange"]:checked').value;
         
         const now = new Date();
+        
         const filtered = rawIssues.filter(d => {
             const matchProject = filterProject === 'all' || getProjectName(d) === filterProject;
             const matchAssignee = filterAssignee === 'all' || getAssigneeName(d) === filterAssignee;
             
-            // فیلتر زمان (بر اساس تاریخ ایجاد)
             let matchTime = true;
             if (timeRange !== 'all' && d.created_on) {
                 const dDate = new Date(d.created_on);
@@ -358,20 +294,16 @@
             return matchProject && matchAssignee && matchTime;
         });
 
-        // ۲. محاسبات آماری
         const stats = {};
         
         filtered.forEach(d => {
             const name = getAssigneeName(d);
             const status = getStatusName(d).toLowerCase();
-            if (!stats[name]) {
-                stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
-            }
+            if (!stats[name]) stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
             stats[name].total++;
             
             if (['in progress', 'new'].includes(status)) {
                 stats[name].inProgress++;
-                // بررسی موعد گذشته
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
                     if (dueDate < now) stats[name].overdue++;
@@ -379,85 +311,58 @@
             } 
             else if (['done', 'closed'].includes(status)) {
                 stats[name].done++;
-                // بررسی زودتر/دیرتر/بهموقع
-                if (d.due_date && d.closed_on) {
+                // اصلاح: استفاده از Completion date به جای closed_on
+                const completionDateStr = getCustomField(d, 'Completion date');
+                if (d.due_date && completionDateStr) {
                     const dueDate = new Date(d.due_date);
-                    const closedDate = new Date(d.closed_on);
-                    if (closedDate < dueDate) stats[name].early++;
-                    else if (closedDate > dueDate) stats[name].late++;
+                    const completionDate = new Date(completionDateStr);
+                    
+                    // حذف ساعت برای مقایسه دقیق روزها
+                    dueDate.setHours(0,0,0,0);
+                    completionDate.setHours(0,0,0,0);
+
+                    if (completionDate < dueDate) stats[name].early++;
+                    else if (completionDate > dueDate) stats[name].late++;
                     else stats[name].onTime++;
                 }
             }
         });
 
-        // ۳. پر کردن جدول
         const tbody = document.getElementById('performanceTableBody');
         tbody.innerHTML = '';
         for (const [name, s] of Object.entries(stats)) {
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${name}</td>
-                <td>${s.total}</td>
-                <td>${s.inProgress}</td>
-                <td>${s.overdue}</td>
-                <td>${s.done}</td>
-                <td>${s.early}</td>
-                <td>${s.late}</td>
-                <td>${s.onTime}</td>
+            tbody.innerHTML += `
+                <tr>
+                    <td>${name}</td>
+                    <td>${s.total}</td>
+                    <td>${s.inProgress}</td>
+                    <td>${s.overdue}</td>
+                    <td>${s.done}</td>
+                    <td>${s.early}</td>
+                    <td>${s.late}</td>
+                    <td>${s.onTime}</td>
+                </tr>
             `;
-            tbody.appendChild(tr);
         }
 
-        // ۴. رسم نمودارها
+        // رسم نمودارها
         const names = Object.keys(stats);
-        
-        // نمودار ۱: وضعیت
-        const traceInProgress = { x: names, y: names.map(n => stats[n].inProgress), name: 'در جریان', type: 'bar', marker: { color: '#42a5f5' } };
-        const traceDone = { x: names, y: names.map(n => stats[n].done), name: 'تمام شده', type: 'bar', marker: { color: '#66bb6a' } };
-        const traceOverdue = { x: names, y: names.map(n => stats[n].overdue), name: 'تاخیر در جریان', type: 'bar', marker: { color: '#ef5350' } };
-        Plotly.newPlot('chartStatus', [traceInProgress, traceDone, traceOverdue], { title: 'وضعیت تسک‌ها', barmode: 'stack', font: { family: 'Vazirmatn' } });
+        Plotly.newPlot('chartStatus', [
+            { x: names, y: names.map(n => stats[n].inProgress), name: 'در جریان', type: 'bar', marker: { color: '#42a5f5' } },
+            { x: names, y: names.map(n => stats[n].done), name: 'تمام شده', type: 'bar', marker: { color: '#66bb6a' } },
+            { x: names, y: names.map(n => stats[n].overdue), name: 'تاخیر در جریان', type: 'bar', marker: { color: '#ef5350' } }
+        ], { title: 'وضعیت تسک‌ها', barmode: 'stack', font: { family: 'Vazirmatn' } });
 
-        // نمودار ۲: توزیع پروژه‌ها
         const projCounts = {};
-        filtered.forEach(d => {
-            const p = getProjectName(d);
-            projCounts[p] = (projCounts[p] || 0) + 1;
-        });
+        filtered.forEach(d => { const p = getProjectName(d); projCounts[p] = (projCounts[p] || 0) + 1; });
         Plotly.newPlot('chartProject', [{ values: Object.values(projCounts), labels: Object.keys(projCounts), type: 'pie', hole: 0.4 }], { title: 'توزیع پروژه‌ها', font: { family: 'Vazirmatn' } });
 
-        // نمودار ۳: زمان صرف شده
         const spentData = {};
-        filtered.forEach(d => {
-            const name = getAssigneeName(d);
-            spentData[name] = (spentData[name] || 0) + (d.spent_hours || 0);
-        });
+        filtered.forEach(d => { const name = getAssigneeName(d); spentData[name] = (spentData[name] || 0) + (d.spent_hours || 0); });
         const sortedSpent = Object.entries(spentData).sort((a, b) => b[1] - a[1]).slice(0, 10);
         Plotly.newPlot('chartSpent', [{ y: sortedSpent.map(i => i[0]).reverse(), x: sortedSpent.map(i => i[1]).reverse(), type: 'bar', orientation: 'h', marker: { color: '#8e44ad' } }], { title: '۱۰ فرد برتر در زمان صرف شده', font: { family: 'Vazirmatn' } });
     }
 
-    // ==========================================
-    // 🔧 پر کردن فیلترها
-    // ==========================================
-    function populateFilters() {
-        const projects = [...new Set(rawIssues.map(d => getProjectName(d)).filter(Boolean))];
-        const assignees = [...new Set(rawIssues.map(d => getAssigneeName(d)).filter(Boolean))];
-
-        ['filterProjectTime', 'filterProjectPerf'].forEach(id => {
-            const select = document.getElementById(id);
-            select.innerHTML = '<option value="all">همه</option>';
-            projects.forEach(item => select.add(new Option(item, item)));
-            select.onchange = renderPerformance; // رفرش هنگام تغییر
-        });
-
-        ['filterAssigneeTime', 'filterAssigneePerf'].forEach(id => {
-            const select = document.getElementById(id);
-            select.innerHTML = '<option value="all">همه</option>';
-            assignees.forEach(item => select.add(new Option(item, item)));
-            select.onchange = renderPerformance;
-        });
-    }
-
-    // شروع
     window.onload = fetchData;
 </script>
 </body>
