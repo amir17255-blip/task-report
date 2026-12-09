@@ -5,10 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>داشبورد مدیریتی Redmine</title>
     
-    <!-- فونت فارسی -->
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
-    
-    <!-- کتابخانه Plotly -->
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     
     <style>
@@ -18,11 +15,13 @@
         body { font-family: 'Vazirmatn', sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 20px; transition: background 0.3s, color 0.3s; }
         .container { max-width: 98%; margin: 0 auto; }
         
-        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
         h1 { margin: 0; }
-        .action-btns { display: flex; gap: 10px; }
+        .action-btns { display: flex; gap: 10px; flex-wrap: wrap; }
         .action-btn { padding: 10px 20px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn'; font-weight: bold; transition: 0.3s; }
         .action-btn:hover { opacity: 0.8; }
+        .action-btn.success { background: #2e7d32; }
+        .action-btn.danger { background: #d32f2f; }
         
         .tabs { display: flex; gap: 10px; margin-bottom: 20px; justify-content: center; }
         .tab-btn { padding: 12px 24px; background: var(--card-bg); color: var(--text); border: none; border-radius: 8px; cursor: pointer; font-family: 'Vazirmatn'; font-size: 1rem; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.05); transition: 0.3s; }
@@ -33,7 +32,13 @@
         .table-wrapper { background: var(--card-bg); border-radius: 12px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.9rem; }
         th, td { padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
-        th { background-color: var(--table-header); font-weight: bold; }
+        th { background-color: var(--table-header); font-weight: bold; position: relative; }
+        
+        th[draggable="true"] { cursor: grab; }
+        th[draggable="true"]:active { cursor: grabbing; }
+        th.drag-over { border-right: 3px solid var(--primary); }
+        .col-settings-icon { margin-right: 5px; cursor: pointer; font-size: 0.8rem; color: #888; }
+        .col-settings-icon:hover { color: var(--primary); }
         
         .filter-input { width: 100%; padding: 6px; background: var(--input-bg); color: var(--text); border: 1px solid var(--input-border); border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; font-size: 0.85rem; margin-top: 5px; }
         
@@ -53,7 +58,12 @@
         #loading { text-align: center; font-size: 1.2rem; color: var(--text); padding: 50px; }
         #error { text-align: center; color: #d32f2f; padding: 20px; background: #ffebee; border-radius: 8px; display: none; margin-bottom: 20px; }
         
-        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } .tabs { flex-direction: column; } .header-actions { flex-direction: column; gap: 15px; } }
+        /* استایل مودال */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: var(--card-bg); padding: 30px; border-radius: 12px; width: 400px; text-align: right; }
+        .modal-content input { width: 100%; padding: 10px; margin-bottom: 15px; border-radius: 6px; border: 1px solid var(--input-border); background: var(--input-bg); color: var(--text); font-family: 'Vazirmatn'; box-sizing: border-box; }
+        
+        @media (max-width: 768px) { .grid { grid-template-columns: 1fr; } .tabs { flex-direction: column; } }
     </style>
 </head>
 <body>
@@ -62,6 +72,9 @@
     <div class="header-actions">
         <h1>📊 داشبورد مدیریتی پروژه (Redmine)</h1>
         <div class="action-btns">
+            <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره در گیت‌هاب</button>
+            <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت (مرورگر)</button>
+            <button class="action-btn danger" onclick="resetLayout()">♻️ بازنشانی</button>
             <button class="action-btn" onclick="refreshData()">🔄 به‌روزرسانی داده‌ها</button>
             <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 حالت تاریک</button>
         </div>
@@ -156,10 +169,35 @@
     </div>
 </div>
 
+<!-- مودال ذخیره در گیت‌هاب -->
+<div id="githubModal" class="modal">
+    <div class="modal-content">
+        <h2>اتصال به گیت‌هاب</h2>
+        <p>برای ذخیره دائمی چیدمان در گیت‌هاب، اطلاعات زیر را وارد کنید:</p>
+        <label>نام کاربری گیت‌هاب:</label>
+        <input type="text" id="ghUsername" placeholder="مثلا: amir17255-blip">
+        <label>نام مخزن (Repository):</label>
+        <input type="text" id="ghRepo" placeholder="مثلا: task-report">
+        <label>توکن دسترسی (Token):</label>
+        <input type="password" id="ghToken" placeholder="ghp_xxxxxxxxxxxx">
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="action-btn success" onclick="pushToGitHub()">ذخیره نهایی</button>
+            <button class="action-btn danger" onclick="closeGitHubModal()">انصراف</button>
+        </div>
+    </div>
+</div>
+
 <script>
     let rawIssues = [];
     let rawTimeEntries = [];
     let tableColumns = {}; 
+    
+    // تنظیمات (از localStorage می‌خوانیم یا خالی می‌گذاریم)
+    let savedSettings = JSON.parse(localStorage.getItem('redmineDashboardSettings')) || {
+        tasks: { columns: null, hidden: [] },
+        time: { columns: null, hidden: [] }
+    };
+
     const tableState = {
         tasks: { data: [], filteredData: [], currentPage: 1, rowsPerPage: 25 },
         time: { data: [], filteredData: [], currentPage: 1, rowsPerPage: 25 }
@@ -168,14 +206,11 @@
     // ==========================================
     // 🛠️ توابع تمیزکاری داده‌ها
     // ==========================================
-    
-    // استخراج فیلدهای سفارشی و تبدیل به یک آبجکت تمیز
     function extractCustomFields(cfList) {
         if (!cfList || !Array.isArray(cfList)) return {};
         const result = {};
         cfList.forEach(item => {
             if (item.name) {
-                // اگر مقدار لیست بود (مثل تگ بار کاری)، به رشته تبدیل می‌شود
                 let val = item.value;
                 if (Array.isArray(val)) val = val.join(', ');
                 result[item.name] = (val !== null && val !== undefined) ? val : '-';
@@ -183,19 +218,13 @@
         });
         return result;
     }
-
-    // استخراج نام از ساختارهای تودرتو
     function getNestedName(obj) {
         if (!obj) return '-';
         if (typeof obj === 'object' && obj.name) return obj.name;
         return String(obj);
     }
-
-    // تمیز کردن یک رکورد تسک
     function cleanIssueData(d) {
         const cleaned = { ...d };
-        
-        // استخراج نام‌ها
         cleaned.project = getNestedName(d.project);
         cleaned.author = getNestedName(d.author);
         cleaned.assigned_to = getNestedName(d.assigned_to);
@@ -203,29 +232,193 @@
         cleaned.priority = getNestedName(d.priority);
         cleaned.tracker = getNestedName(d.tracker);
         cleaned.category = getNestedName(d.category);
-
-        // باز کردن فیلدهای سفارشی
         const cfs = extractCustomFields(d.custom_fields);
-        Object.keys(cfs).forEach(key => {
-            cleaned[key] = cfs[key];
-        });
-        
-        delete cleaned.custom_fields; // حذف ستون خام
+        Object.keys(cfs).forEach(key => { cleaned[key] = cfs[key]; });
+        delete cleaned.custom_fields;
         return cleaned;
     }
-
     function formatDate(dateStr) {
         if (!dateStr) return '-';
         try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
     }
 
+    // ==========================================
+    // ☁️ ذخیره در گیت‌هاب (GitHub API)
+    // ==========================================
+    function openGitHubModal() {
+        document.getElementById('githubModal').style.display = 'flex';
+    }
+    function closeGitHubModal() {
+        document.getElementById('githubModal').style.display = 'none';
+    }
+
+    async function pushToGitHub() {
+        const user = document.getElementById('ghUsername').value.trim();
+        const repo = document.getElementById('ghRepo').value.trim();
+        const token = document.getElementById('ghToken').value.trim();
+
+        if (!user || !repo || !token) {
+            alert("لطفاً همه فیلدها را پر کنید.");
+            return;
+        }
+
+        const path = "dashboard_settings.json"; // فایلی که تنظیمات را در آن ذخیره می‌کنیم
+        const content = JSON.stringify(savedSettings, null, 2);
+        const contentEncoded = btoa(unescape(encodeURIComponent(content))); // تبدیل به Base64
+
+        const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/${path}`;
+
+        try {
+            // ۱. بررسی اینکه آیا فایل از قبل وجود دارد؟ (برای گرفتن SHA)
+            let sha = null;
+            const getRes = await fetch(apiUrl, {
+                headers: { "Authorization": `token ${token}`, "Accept": "application/vnd.github.v3+json" }
+            });
+            if (getRes.ok) {
+                const getData = await getRes.json();
+                sha = getData.sha;
+            }
+
+            // ۲. ارسال فایل (ایجاد یا آپدیت)
+            const putRes = await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    "Authorization": `token ${token}`,
+                    "Accept": "application/vnd.github.v3+json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: "Update dashboard layout via UI",
+                    content: contentEncoded,
+                    sha: sha // اگر فایل قبلا بوده، برای آپدیت نیاز است
+                })
+            });
+
+            if (putRes.ok) {
+                alert("✅ تنظیمات با موفقیت در گیت‌هاب ذخیره شد! از این پس همه کاربران این چیدمان را می‌بینند.");
+                closeGitHubModal();
+                // ذخیره توکن در حافظه (برای آپدیت‌های بعدی در همین جلسه)
+                localStorage.setItem('gh_token', token);
+                localStorage.setItem('gh_user', user);
+                localStorage.setItem('gh_repo', repo);
+            } else {
+                const err = await putRes.json();
+                alert(`❌ خطا در ذخیره: ${err.message}`);
+            }
+        } catch (e) {
+            alert(`❌ خطای شبکه: ${e.message}`);
+        }
+    }
+
+    // بارگذاری تنظیمات از گیت‌هاب هنگام باز شدن صفحه
+    async function loadSettingsFromGitHub() {
+        // اگر توکن ذخیره شده است، از آن استفاده کن
+        const token = localStorage.getItem('gh_token');
+        const user = localStorage.getItem('gh_user');
+        const repo = localStorage.getItem('gh_repo');
+        
+        if (!token || !user || !repo) return false;
+
+        const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/dashboard_settings.json`;
+        try {
+            const res = await fetch(apiUrl, {
+                headers: { "Authorization": `token ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                const decoded = decodeURIComponent(escape(atob(data.content)));
+                const ghSettings = JSON.parse(decoded);
+                
+                // جایگزینی تنظیمات فعلی با تنظیمات گیت‌هاب
+                savedSettings = ghSettings;
+                localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+                return true;
+            }
+        } catch(e) {}
+        return false;
+    }
+
+    // ==========================================
+    // 💾 ذخیره در مرورگر (LocalStorage)
+    // ==========================================
+    function saveLocalLayout() {
+        localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+        alert("✅ چیدمان در حافظه مرورگر ذخیره شد. (برای ذخیره دائمی، دکمه گیت‌هاب را بزنید).");
+    }
+
+    function resetLayout() {
+        if(confirm("تمام تغییرات چیدمان پاک شود؟")) {
+            localStorage.removeItem('redmineDashboardSettings');
+            localStorage.removeItem('gh_token');
+            localStorage.removeItem('gh_user');
+            localStorage.removeItem('gh_repo');
+            location.reload();
+        }
+    }
+
+    // ==========================================
+    // 🛠️ Drag & Drop
+    // ==========================================
+    let draggedColumnIndex = null;
+    let currentTableId = null;
+
+    function handleDragStart(e, tableId, colIndex) {
+        draggedColumnIndex = colIndex;
+        currentTableId = tableId;
+        e.dataTransfer.effectAllowed = 'move';
+        e.target.style.opacity = '0.5';
+    }
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        e.target.closest('th').classList.add('drag-over');
+    }
+    function handleDragLeave(e) {
+        e.target.closest('th').classList.remove('drag-over');
+    }
+    function handleDrop(e, tableId, targetIndex) {
+        e.preventDefault();
+        document.querySelectorAll('th').forEach(th => th.classList.remove('drag-over'));
+        if (draggedColumnIndex === null || tableId !== currentTableId) return;
+
+        const cols = tableColumns[tableId];
+        const movedCol = cols.splice(draggedColumnIndex, 1)[0];
+        cols.splice(targetIndex, 0, movedCol);
+
+        savedSettings[tableId].columns = cols;
+        localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+
+        renderTablePage(tableId);
+        draggedColumnIndex = null;
+        currentTableId = null;
+    }
+
+    function showColumnSettings(tableId, colIndex) {
+        const newName = prompt("نام جدید ستون را وارد کنید (برای حذف، فیلد را خالی بگذارید):", tableColumns[tableId][colIndex].label);
+        if (newName === null) return;
+
+        if (newName.trim() === "") {
+            if (confirm("آیا از حذف این ستون مطمئن هستید؟")) {
+                savedSettings[tableId].hidden.push(tableColumns[tableId][colIndex].key_name);
+                localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+                renderTablePage(tableId);
+            }
+        } else {
+            tableColumns[tableId][colIndex].label = newName;
+            savedSettings[tableId].columns = tableColumns[tableId];
+            localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+            renderTablePage(tableId);
+        }
+    }
+
+    // ==========================================
+    // 🌙 تم
+    // ==========================================
     function toggleTheme() {
         document.body.classList.toggle('dark-mode');
         const isDark = document.body.classList.contains('dark-mode');
         document.getElementById('themeBtn').innerText = isDark ? '☀️ حالت روشن' : '🌙 حالت تاریک';
-        if (rawIssues.length > 0 && document.getElementById('tab-2').classList.contains('active')) {
-            renderPerformance(); 
-        }
+        if (rawIssues.length > 0 && document.getElementById('tab-2').classList.contains('active')) renderPerformance(); 
     }
 
     async function refreshData() {
@@ -243,19 +436,22 @@
         if (index === 2) setTimeout(renderPerformance, 100);
     }
 
+    // ==========================================
+    // 🚀 شروع برنامه
+    // ==========================================
     async function fetchData() {
         document.getElementById('loading').style.display = 'block';
         document.getElementById('main-content').style.display = 'none';
         
         try {
+            // اول سعی کن تنظیمات را از گیت‌هاب بگیری
+            await loadSettingsFromGitHub();
+
             const response = await fetch(`data.json?t=${new Date().getTime()}`);
             if (!response.ok) throw new Error("فایل data.json پیدا نشد.");
             
             const data = await response.json();
-            
-            // تمیزکاری داده‌ها در همان ابتدا
             rawIssues = (data.issues || data).map(cleanIssueData);
-            
             rawTimeEntries = (data.time_entries || []).map(d => {
                 const cleaned = { ...d };
                 cleaned.user = getNestedName(d.user);
@@ -284,29 +480,38 @@
         tableState.time.filteredData = [...rawTimeEntries];
         tableState.time.currentPage = 1;
 
-        // ساخت ستون‌ها از داده‌های تمیز شده
         if(rawIssues.length > 0) {
-            const taskKeys = Object.keys(rawIssues[0]);
+            let taskKeys = Object.keys(rawIssues[0]);
+            if(savedSettings.tasks.hidden) taskKeys = taskKeys.filter(k => !savedSettings.tasks.hidden.includes(k));
+            
             const taskCols = taskKeys.map(k => ({
-                label: k,
-                key: d => {
-                    if(k.includes('date') || k.includes('_on')) return formatDate(d[k]);
-                    return d[k] || '-';
-                }
+                label: k, key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-'), key_name: k
             }));
-            buildTableHeader('tasks', taskCols);
+            
+            if(savedSettings.tasks.columns) {
+                tableColumns['tasks'] = savedSettings.tasks.columns.filter(c => taskKeys.includes(c.key_name));
+                if(tableColumns['tasks'].length === 0) tableColumns['tasks'] = taskCols;
+            } else {
+                tableColumns['tasks'] = taskCols;
+            }
+            buildTableHeader('tasks', tableColumns['tasks']);
         }
 
         if(rawTimeEntries.length > 0) {
-            const timeKeys = Object.keys(rawTimeEntries[0]);
+            let timeKeys = Object.keys(rawTimeEntries[0]);
+            if(savedSettings.time.hidden) timeKeys = timeKeys.filter(k => !savedSettings.time.hidden.includes(k));
+
             const timeCols = timeKeys.map(k => ({
-                label: k,
-                key: d => {
-                    if(k.includes('date') || k.includes('_on')) return formatDate(d[k]);
-                    return d[k] || '-';
-                }
+                label: k, key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-'), key_name: k
             }));
-            buildTableHeader('time', timeCols);
+
+            if(savedSettings.time.columns) {
+                tableColumns['time'] = savedSettings.time.columns.filter(c => timeKeys.includes(c.key_name));
+                if(tableColumns['time'].length === 0) tableColumns['time'] = timeCols;
+            } else {
+                tableColumns['time'] = timeCols;
+            }
+            buildTableHeader('time', tableColumns['time']);
         }
 
         renderTablePage('tasks');
@@ -318,29 +523,37 @@
     function buildTableHeader(tableId, columns) {
         tableColumns[tableId] = columns;
         const thead = document.getElementById(`${tableId}Thead`);
+        thead.innerHTML = ''; 
         
-        let headerHtml = '<tr>';
-        columns.forEach(col => headerHtml += `<th>${col.label}</th>`);
-        headerHtml += '</tr>';
-        
-        let filterHtml = '<tr>';
+        const trHeader = document.createElement('tr');
         columns.forEach((col, index) => {
-            filterHtml += `<th><input type="text" class="filter-input" placeholder="جستجو..." onkeyup="applyFilter('${tableId}', ${index}, this.value)"></th>`;
+            const th = document.createElement('th');
+            th.draggable = true;
+            th.ondragstart = (e) => handleDragStart(e, tableId, index);
+            th.ondragover = handleDragOver;
+            th.ondragleave = handleDragLeave;
+            th.ondrop = (e) => handleDrop(e, tableId, index);
+            th.innerHTML = `${col.label} <span class="col-settings-icon" onclick="showColumnSettings('${tableId}', ${index})">⚙️</span>`;
+            trHeader.appendChild(th);
         });
-        filterHtml += '</tr>';
+        thead.appendChild(trHeader);
         
-        thead.innerHTML = headerHtml + filterHtml;
+        const trFilter = document.createElement('tr');
+        columns.forEach((col, index) => {
+            const th = document.createElement('th');
+            th.innerHTML = `<input type="text" class="filter-input" placeholder="جستجو..." onkeyup="applyFilter('${tableId}', ${index}, this.value)">`;
+            trFilter.appendChild(th);
+        });
+        thead.appendChild(trFilter);
     }
 
     function applyFilter(tableId, colIndex, searchValue) {
         const state = tableState[tableId];
         const columns = tableColumns[tableId];
-        
         state.filteredData = state.data.filter(d => {
             const cellValue = String(columns[colIndex].key(d)).toLowerCase();
             return cellValue.includes(searchValue.toLowerCase());
         });
-        
         state.currentPage = 1;
         renderTablePage(tableId);
     }
@@ -361,9 +574,7 @@
             bodyHtml += '</tr>';
         });
         
-        if (pageData.length === 0) {
-            bodyHtml = `<tr><td colspan="${columns.length}" style="text-align:center;">داده‌ای یافت نشد.</td></tr>`;
-        }
+        if (pageData.length === 0) bodyHtml = `<tr><td colspan="${columns.length}" style="text-align:center;">داده‌ای یافت نشد.</td></tr>`;
         tbody.innerHTML = bodyHtml;
 
         const totalPages = Math.ceil(state.filteredData.length / state.rowsPerPage) || 1;
@@ -411,7 +622,6 @@
             const matchAssignee = filterAssignee === 'all' || d.assigned_to === filterAssignee;
             
             let matchTime = true;
-            // 🌟 استفاده از start_date به عنوان مبنا
             if (timeRange !== 'all' && d.start_date) {
                 const sDate = new Date(d.start_date);
                 const diffDays = (now - sDate) / (1000 * 60 * 60 * 24);
@@ -424,7 +634,6 @@
         });
 
         const stats = {};
-        
         filtered.forEach(d => {
             const name = d.assigned_to || 'تعیین نشده';
             const status = (d.status || '').toLowerCase();
@@ -440,7 +649,6 @@
             } 
             else if (['done', 'closed'].includes(status)) {
                 stats[name].done++;
-                // 🌟 محاسبه تاخیر بر اساس فیلد سفارشی Completion date
                 const completionDateStr = d['Completion date'];
                 if (d.due_date && completionDateStr && completionDateStr !== '-') {
                     const dueDate = new Date(d.due_date);
@@ -457,18 +665,7 @@
         const tbody = document.getElementById('performanceTableBody');
         tbody.innerHTML = '';
         for (const [name, s] of Object.entries(stats)) {
-            tbody.innerHTML += `
-                <tr>
-                    <td>${name}</td>
-                    <td>${s.total}</td>
-                    <td>${s.inProgress}</td>
-                    <td>${s.overdue}</td>
-                    <td>${s.done}</td>
-                    <td>${s.early}</td>
-                    <td>${s.late}</td>
-                    <td>${s.onTime}</td>
-                </tr>
-            `;
+            tbody.innerHTML += `<tr><td>${name}</td><td>${s.total}</td><td>${s.inProgress}</td><td>${s.overdue}</td><td>${s.done}</td><td>${s.early}</td><td>${s.late}</td><td>${s.onTime}</td></tr>`;
         }
 
         const names = Object.keys(stats);
