@@ -112,7 +112,8 @@
     ],
     "hidden": [],
     "labels": {
-      "id": "شناسه"
+      "id": "شناسه",
+      "project": "پروژه"
     },
     "columnOrder": [
       "id",
