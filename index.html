@@ -25,15 +25,18 @@
         .tab-content.active { display: block; }
         
         /* جداول و فیلترها */
-        .table-wrapper { background: var(--card-bg); border-radius: 12px; padding: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
+        .table-wrapper { background: var(--card-bg); border-radius: 12px; padding: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); overflow-x: auto; }
         table { width: 100%; border-collapse: collapse; text-align: right; font-size: 0.9rem; }
-        th, td { padding: 8px; border-bottom: 1px solid #eee; white-space: nowrap; }
+        th, td { padding: 10px; border-bottom: 1px solid #eee; white-space: nowrap; }
         th { background-color: #f8f9fa; font-weight: bold; }
         
-        /* فیلترهای ترکیبی */
-        .filter-cell { padding: 4px; }
-        .filter-cell input { width: 100%; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; font-size: 0.8rem; margin-bottom: 4px; }
-        .filter-cell select { width: 100%; padding: 4px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; font-size: 0.8rem; }
+        .filter-input { width: 100%; padding: 6px; border: 1px solid #ddd; border-radius: 4px; font-family: 'Vazirmatn'; box-sizing: border-box; font-size: 0.85rem; margin-top: 5px; }
+        
+        /* صفحه‌بندی */
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 15px; padding: 10px; }
+        .pagination button { padding: 8px 16px; background: var(--primary); color: white; border: none; border-radius: 6px; cursor: pointer; font-family: 'Vazirmatn'; }
+        .pagination button:disabled { background: #ccc; cursor: not-allowed; }
+        .pagination span { font-weight: bold; }
         
         /* بقیه استایل‌ها */
         .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
@@ -41,6 +44,9 @@
         .full-width { grid-column: 1 / -1; }
         .radio-group { display: flex; gap: 15px; margin-bottom: 20px; background: white; padding: 10px 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
         .radio-group label { display: flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; }
+        .filters { background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 20px; }
+        .filter-group { display: flex; flex-direction: column; min-width: 200px; }
+        .filter-group select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-family: 'Vazirmatn'; margin-top: 5px; }
         
         #loading { text-align: center; font-size: 1.2rem; color: #666; padding: 50px; }
         #error { text-align: center; color: #d32f2f; padding: 20px; background: #ffebee; border-radius: 8px; display: none; margin-bottom: 20px; }
@@ -70,6 +76,11 @@
                     <thead id="tasksThead"></thead>
                     <tbody id="tasksTbody"></tbody>
                 </table>
+                <div class="pagination" id="tasksPagination">
+                    <button onclick="changePage('tasks', -1)" id="tasksPrevBtn">قبلی</button>
+                    <span id="tasksPageInfo">صفحه 1</span>
+                    <button onclick="changePage('tasks', 1)" id="tasksNextBtn">بعدی</button>
+                </div>
             </div>
         </div>
 
@@ -80,12 +91,17 @@
                     <thead id="timeThead"></thead>
                     <tbody id="timeTbody"></tbody>
                 </table>
+                <div class="pagination" id="timePagination">
+                    <button onclick="changePage('time', -1)" id="timePrevBtn">قبلی</button>
+                    <span id="timePageInfo">صفحه 1</span>
+                    <button onclick="changePage('time', 1)" id="timeNextBtn">بعدی</button>
+                </div>
             </div>
         </div>
 
         <!-- ماژول ۳ -->
         <div id="tab-2" class="tab-content">
-            <div class="filters" style="background: white; padding: 20px; border-radius: 12px; margin-bottom: 20px; display: flex; gap: 20px;">
+            <div class="filters">
                 <div class="filter-group">
                     <label>فیلتر پروژه:</label>
                     <select id="filterProjectPerf" onchange="renderPerformance()"><option value="all">همه</option></select>
@@ -133,10 +149,21 @@
 </div>
 
 <script>
+    // ==========================================
+    // ⚙️ متغیرهای سراسری
+    // ==========================================
     let rawIssues = [];
     let rawTimeEntries = [];
+    
+    // وضعیت جداول برای فیلتر و صفحه‌بندی
+    const tableState = {
+        tasks: { data: [], filteredData: [], currentPage: 1, rowsPerPage: 25 },
+        time: { data: [], filteredData: [], currentPage: 1, rowsPerPage: 25 }
+    };
 
-    // استخراج نام از ساختار تودرتو
+    // ==========================================
+    // 🛠️ توابع کمکی
+    // ==========================================
     function getProjectName(d) { return d.project && d.project.name ? d.project.name : '-'; }
     function getStatusName(d) { return d.status && d.status.name ? d.status.name : '-'; }
     function getAssigneeName(d) { return d.assigned_to && d.assigned_to.name ? d.assigned_to.name : 'تعیین نشده'; }
@@ -145,7 +172,6 @@
         const field = d.custom_fields.find(f => f.name === fieldName);
         return field ? field.value : null;
     }
-
     function formatDate(dateStr) {
         if (!dateStr) return '-';
         try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
@@ -157,6 +183,9 @@
         if (index === 2) setTimeout(renderPerformance, 100);
     }
 
+    // ==========================================
+    // 📥 دریافت داده‌ها
+    // ==========================================
     async function fetchData() {
         try {
             const response = await fetch('data.json');
@@ -178,7 +207,15 @@
     }
 
     function initDashboard() {
-        renderDynamicTable('tasks', rawIssues, [
+        // مقداردهی اولیه جداول
+        tableState.tasks.data = rawIssues;
+        tableState.tasks.filteredData = [...rawIssues];
+        
+        tableState.time.data = rawTimeEntries;
+        tableState.time.filteredData = [...rawTimeEntries];
+
+        // ساخت هدرها
+        buildTableHeader('tasks', [
             { label: 'ID', key: d => d.id },
             { label: 'موضوع', key: d => d.subject },
             { label: 'پروژه', key: d => getProjectName(d) },
@@ -191,7 +228,7 @@
             { label: 'تگ بار کاری', key: d => getCustomField(d, 'Workload tag') || '-' }
         ]);
 
-        renderDynamicTable('time', rawTimeEntries, [
+        buildTableHeader('time', [
             { label: 'ID تسک', key: d => d.issue ? d.issue.id : '-' },
             { label: 'کاربر', key: d => d.user ? d.user.name : '-' },
             { label: 'ساعت کارکرد', key: d => d.hours || 0 },
@@ -199,66 +236,95 @@
             { label: 'توضیحات', key: d => d.comments || '-' }
         ]);
 
+        // رندر اولیه
+        renderTablePage('tasks');
+        renderTablePage('time');
+
         populatePerfFilters();
         renderPerformance();
     }
 
-    // تابع داینامیک برای ساخت جدول با فیلترهای متنی و کشویی
-    function renderDynamicTable(tableId, data, columns) {
+    // ==========================================
+    // 📋 توابع جدول (هدر، فیلتر، صفحه‌بندی)
+    // ==========================================
+    let tableColumns = {}; // ذخیره کلیدهای ستون‌ها
+
+    function buildTableHeader(tableId, columns) {
+        tableColumns[tableId] = columns;
         const thead = document.getElementById(`${tableId}Thead`);
-        const tbody = document.getElementById(`${tableId}Tbody`);
         
-        // ساخت هدر و فیلترها
         let headerHtml = '<tr>';
-        let filterHtml = '<tr>';
-        
-        columns.forEach((col, index) => {
-            headerHtml += `<th>${col.label}</th>`;
-            
-            // جمع‌آوری مقادیر یکتا برای دراپ‌داون
-            const uniqueValues = [...new Set(data.map(d => col.key(d)).filter(v => v && v !== '-'))].sort();
-            
-            filterHtml += `
-                <th class="filter-cell">
-                    <input type="text" placeholder="سرچ..." onkeyup="applyFilters('${tableId}', ${index})" id="${tableId}-search-${index}">
-                    <select onchange="applyFilters('${tableId}', ${index})" id="${tableId}-select-${index}">
-                        <option value="">همه</option>
-                        ${uniqueValues.map(v => `<option value="${v}">${v}</option>`).join('')}
-                    </select>
-                </th>
-            `;
-        });
+        columns.forEach(col => headerHtml += `<th>${col.label}</th>`);
         headerHtml += '</tr>';
+        
+        let filterHtml = '<tr>';
+        columns.forEach((col, index) => {
+            filterHtml += `<th><input type="text" class="filter-input" placeholder="جستجو..." onkeyup="applyFilter('${tableId}', ${index}, this.value)"></th>`;
+        });
         filterHtml += '</tr>';
         
         thead.innerHTML = headerHtml + filterHtml;
+    }
+
+    function applyFilter(tableId, colIndex, searchValue) {
+        const state = tableState[tableId];
+        const columns = tableColumns[tableId];
+        
+        // فیلتر کردن داده‌ها بر اساس مقدار جستجو در ستون خاص
+        state.filteredData = state.data.filter(d => {
+            const cellValue = String(columns[colIndex].key(d)).toLowerCase();
+            return cellValue.includes(searchValue.toLowerCase());
+        });
+        
+        // بازگشت به صفحه اول
+        state.currentPage = 1;
+        renderTablePage(tableId);
+    }
+
+    function renderTablePage(tableId) {
+        const state = tableState[tableId];
+        const columns = tableColumns[tableId];
+        const tbody = document.getElementById(`${tableId}Tbody`);
+        
+        // محاسبه ردیف‌های صفحه فعلی
+        const startIdx = (state.currentPage - 1) * state.rowsPerPage;
+        const endIdx = startIdx + state.rowsPerPage;
+        const pageData = state.filteredData.slice(startIdx, endIdx);
         
         // ساخت بدنه
         let bodyHtml = '';
-        data.forEach(d => {
+        pageData.forEach(d => {
             bodyHtml += '<tr>';
-            columns.forEach(col => {
-                bodyHtml += `<td>${col.key(d)}</td>`;
-            });
+            columns.forEach(col => bodyHtml += `<td>${col.key(d)}</td>`);
             bodyHtml += '</tr>';
         });
-        tbody.innerHTML = bodyHtml;
-    }
-
-    // تابع اعمال فیلتر ترکیبی (سرچ + دراپ‌داون)
-    function applyFilters(tableId, colIndex) {
-        const searchVal = document.getElementById(`${tableId}-search-${colIndex}`).value.toLowerCase();
-        const selectVal = document.getElementById(`${tableId}-select-${colIndex}`).value;
-        const rows = document.querySelectorAll(`#${tableId}Tbody tr`);
         
-        rows.forEach(row => {
-            const cellText = row.cells[colIndex].innerText.trim();
-            const matchSearch = cellText.toLowerCase().includes(searchVal);
-            const matchSelect = selectVal === "" || cellText === selectVal;
-            row.style.display = (matchSearch && matchSelect) ? '' : 'none';
-        });
+        if (pageData.length === 0) {
+            bodyHtml = `<tr><td colspan="${columns.length}" style="text-align:center;">داده‌ای یافت نشد.</td></tr>`;
+        }
+        tbody.innerHTML = bodyHtml;
+
+        // آپدیت دکمه‌های صفحه‌بندی
+        const totalPages = Math.ceil(state.filteredData.length / state.rowsPerPage) || 1;
+        document.getElementById(`${tableId}PageInfo`).innerText = `صفحه ${state.currentPage} از ${totalPages}`;
+        document.getElementById(`${tableId}PrevBtn`).disabled = state.currentPage === 1;
+        document.getElementById(`${tableId}NextBtn`).disabled = state.currentPage >= totalPages;
     }
 
+    function changePage(tableId, direction) {
+        const state = tableState[tableId];
+        const totalPages = Math.ceil(state.filteredData.length / state.rowsPerPage) || 1;
+        
+        const newPage = state.currentPage + direction;
+        if (newPage >= 1 && newPage <= totalPages) {
+            state.currentPage = newPage;
+            renderTablePage(tableId);
+        }
+    }
+
+    // ==========================================
+    // 📈 ماژول ۳: تحلیل عملکرد
+    // ==========================================
     function populatePerfFilters() {
         const projects = [...new Set(rawIssues.map(d => getProjectName(d)).filter(Boolean))];
         const assignees = [...new Set(rawIssues.map(d => getAssigneeName(d)).filter(Boolean))];
@@ -270,7 +336,6 @@
         assignees.forEach(a => assignSelect.add(new Option(a, a)));
     }
 
-    // منطق اصلاح‌شده برای محاسبه تاخیر با استفاده از فیلد سفارشی Completion date
     function renderPerformance() {
         const filterProject = document.getElementById('filterProjectPerf').value;
         const filterAssignee = document.getElementById('filterAssigneePerf').value;
@@ -311,13 +376,12 @@
             } 
             else if (['done', 'closed'].includes(status)) {
                 stats[name].done++;
-                // اصلاح: استفاده از Completion date به جای closed_on
+                // استفاده از Completion date برای محاسبه دقیق تاخیر
                 const completionDateStr = getCustomField(d, 'Completion date');
                 if (d.due_date && completionDateStr) {
                     const dueDate = new Date(d.due_date);
                     const completionDate = new Date(completionDateStr);
                     
-                    // حذف ساعت برای مقایسه دقیق روزها
                     dueDate.setHours(0,0,0,0);
                     completionDate.setHours(0,0,0,0);
 
@@ -345,7 +409,6 @@
             `;
         }
 
-        // رسم نمودارها
         const names = Object.keys(stats);
         Plotly.newPlot('chartStatus', [
             { x: names, y: names.map(n => stats[n].inProgress), name: 'در جریان', type: 'bar', marker: { color: '#42a5f5' } },
