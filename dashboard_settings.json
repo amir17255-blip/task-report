@@ -1,6 +1,115 @@
 {
   "tasks": {
-    "columns": null,
+    "columns": [
+      {
+        "label": "id",
+        "key_name": "id"
+      },
+      {
+        "label": "project",
+        "key_name": "project"
+      },
+      {
+        "label": "tracker",
+        "key_name": "tracker"
+      },
+      {
+        "label": "status",
+        "key_name": "status"
+      },
+      {
+        "label": "priority",
+        "key_name": "priority"
+      },
+      {
+        "label": "author",
+        "key_name": "author"
+      },
+      {
+        "label": "assigned_to",
+        "key_name": "assigned_to"
+      },
+      {
+        "label": "subject",
+        "key_name": "subject"
+      },
+      {
+        "label": "category",
+        "key_name": "category"
+      },
+      {
+        "label": "description",
+        "key_name": "description"
+      },
+      {
+        "label": "start_date",
+        "key_name": "start_date"
+      },
+      {
+        "label": "due_date",
+        "key_name": "due_date"
+      },
+      {
+        "label": "done_ratio",
+        "key_name": "done_ratio"
+      },
+      {
+        "label": "is_private",
+        "key_name": "is_private"
+      },
+      {
+        "label": "estimated_hours",
+        "key_name": "estimated_hours"
+      },
+      {
+        "label": "total_estimated_hours",
+        "key_name": "total_estimated_hours"
+      },
+      {
+        "label": "spent_hours",
+        "key_name": "spent_hours"
+      },
+      {
+        "label": "total_spent_hours",
+        "key_name": "total_spent_hours"
+      },
+      {
+        "label": "created_on",
+        "key_name": "created_on"
+      },
+      {
+        "label": "updated_on",
+        "key_name": "updated_on"
+      },
+      {
+        "label": "closed_on",
+        "key_name": "closed_on"
+      },
+      {
+        "label": "Workload tag",
+        "key_name": "Workload tag"
+      },
+      {
+        "label": "Actual start date",
+        "key_name": "Actual start date"
+      },
+      {
+        "label": "Completion date",
+        "key_name": "Completion date"
+      },
+      {
+        "label": "Numerical priority",
+        "key_name": "Numerical priority"
+      },
+      {
+        "label": "Delay Confirmation",
+        "key_name": "Delay Confirmation"
+      },
+      {
+        "label": "Estimated days",
+        "key_name": "Estimated days"
+      }
+    ],
     "hidden": []
   },
   "time": {
