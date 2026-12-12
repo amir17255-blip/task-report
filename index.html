@@ -73,10 +73,10 @@
 
 <div class="container">
     <div class="header-actions">
-        <h1>📊 داشبورد مدیریتی پروژه (Redmine)</h1>
+        <h1>📊 داشبورد مدیریت پروژه</h1>
         <div class="action-btns">
-            <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره در گیت‌هاب</button>
-            <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت (مرورگر)</button>
+            <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره  </button>
+            <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت </button>
             <button class="action-btn danger" onclick="resetLayout()">♻️ بازنشانی</button>
             <button class="action-btn" onclick="fetchFromServer()" id="refreshBtn">🔄 به‌روزرسانی داده‌ها</button>
             <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 حالت تاریک</button>
@@ -88,9 +88,9 @@
     
     <div id="main-content" style="display:none;">
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab(0)">📋 ماژول ۱: جدول تسک‌ها</button>
-            <button class="tab-btn" onclick="switchTab(1)">⏱️ ماژول ۲: گزارش زمان‌ها</button>
-            <button class="tab-btn" onclick="switchTab(2)">📈 ماژول ۳: تحلیل عملکرد</button>
+            <button class="tab-btn active" onclick="switchTab(0)">📋 جدول تسک‌ها</button>
+            <button class="tab-btn" onclick="switchTab(1)">⏱️ جدول گزارش ها</button>
+            <button class="tab-btn" onclick="switchTab(2)">📈 تحلیل عملکرد</button>
         </div>
 
         <div id="tab-0" class="tab-content active">
@@ -165,7 +165,7 @@
 <div id="githubModal" class="modal">
     <div class="modal-content">
         <h2>اتصال به گیت‌هاب</h2>
-        <p>برای ذخیره دائمی چیدمان در گیت‌هاب، اطلاعات زیر را وارد کنید:</p>
+        <p>برای ذخیره دائمی چیدمان، اطلاعات زیر را وارد کنید:</p>
         <label>نام کاربری گیت‌هاب:</label>
         <input type="text" id="ghUsername" placeholder="مثلا: amir17255-blip">
         <label>نام مخزن (Repository):</label>
