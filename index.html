@@ -664,14 +664,14 @@
             if (!stats[name]) stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
             stats[name].total++;
             
-            if (['in progress', 'new'].includes(status)) {
+            if (['in progress', 'در حال انجام'].includes(status)) {
                 stats[name].inProgress++;
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
                     if (dueDate < now) stats[name].overdue++;
                 }
             } 
-            else if (['done', 'closed'].includes(status)) {
+            else if (['done', 'تمام شده'].includes(status)) {
                 stats[name].done++;
                 const completionDateStr = d['Completion date'];
                 if (d.due_date && completionDateStr && completionDateStr !== '-') {
