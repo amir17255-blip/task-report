@@ -624,6 +624,7 @@
         assignees.forEach(a => assignSelect.add(new Option(a, a)));
     }
 
+    // 🌟 تابع بازنویسی‌شده برای تحلیل عملکرد
     function renderPerformance() {
         const filterProject = document.getElementById('filterProjectPerf').value;
         const filterAssignee = document.getElementById('filterAssigneePerf').value;
@@ -654,21 +655,26 @@
         const stats = {};
         filtered.forEach(d => {
             const name = d.assigned_to || 'تعیین نشده';
-            const status = (d.status || '').toLowerCase();
+            
+            // 🌟 بررسی وضعیت به روش مطمئن (بدون تکیه بر نام فیلد)
+            const statusStr = String(d.status || '').toLowerCase();
+            const isInProgress = statusStr.includes('progress') || statusStr.includes('new') || statusStr.includes('جریان') || statusStr.includes('جدید');
+            const isDone = statusStr.includes('done') || statusStr.includes('closed') || statusStr.includes('انجام') || statusStr.includes('بسته');
+
             if (!stats[name]) stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
             stats[name].total++;
             
-            if (['in progress', 'new'].includes(status)) {
+            if (isInProgress) {
                 stats[name].inProgress++;
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
                     if (dueDate < now) stats[name].overdue++;
                 }
             } 
-            else if (['done', 'closed'].includes(status)) {
+            else if (isDone) {
                 stats[name].done++;
                 const completionDateStr = d['Completion date'];
-                if (d.due_date && completionDateStr && completionDateStr !== '-') {
+                if (d.due_date && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
                     const dueDate = new Date(d.due_date);
                     const completionDate = new Date(completionDateStr);
                     if (!isNaN(dueDate) && !isNaN(completionDate)) {
