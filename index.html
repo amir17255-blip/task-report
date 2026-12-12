@@ -73,10 +73,10 @@
 
 <div class="container">
     <div class="header-actions">
-        <h1>📊 داشبورد مدیریت پروژه</h1>
+        <h1>📊 داشبورد مدیریتی پروژه (Redmine)</h1>
         <div class="action-btns">
-            <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره  </button>
-            <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت </button>
+            <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره در گیت‌هاب</button>
+            <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت (مرورگر)</button>
             <button class="action-btn danger" onclick="resetLayout()">♻️ بازنشانی</button>
             <button class="action-btn" onclick="fetchFromServer()" id="refreshBtn">🔄 به‌روزرسانی داده‌ها</button>
             <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 حالت تاریک</button>
@@ -88,9 +88,9 @@
     
     <div id="main-content" style="display:none;">
         <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab(0)">📋 جدول تسک‌ها</button>
-            <button class="tab-btn" onclick="switchTab(1)">⏱️ جدول گزارش ها</button>
-            <button class="tab-btn" onclick="switchTab(2)">📈 تحلیل عملکرد</button>
+            <button class="tab-btn active" onclick="switchTab(0)">📋 ماژول ۱: جدول تسک‌ها</button>
+            <button class="tab-btn" onclick="switchTab(1)">⏱️ ماژول ۲: گزارش زمان‌ها</button>
+            <button class="tab-btn" onclick="switchTab(2)">📈 ماژول ۳: تحلیل عملکرد</button>
         </div>
 
         <div id="tab-0" class="tab-content active">
@@ -165,7 +165,7 @@
 <div id="githubModal" class="modal">
     <div class="modal-content">
         <h2>اتصال به گیت‌هاب</h2>
-        <p>برای ذخیره دائمی چیدمان، اطلاعات زیر را وارد کنید:</p>
+        <p>برای ذخیره دائمی چیدمان در گیت‌هاب، اطلاعات زیر را وارد کنید:</p>
         <label>نام کاربری گیت‌هاب:</label>
         <input type="text" id="ghUsername" placeholder="مثلا: amir17255-blip">
         <label>نام مخزن (Repository):</label>
@@ -185,9 +185,13 @@
     let rawTimeEntries = [];
     let tableColumns = {}; 
     
-    // ساختار ساده‌تر برای تنظیمات
+    // 🌟 تنظیمات پیش‌فرض: ستون‌های درخواستی از ابتدا مخفی شوند
     let savedSettings = JSON.parse(localStorage.getItem('redmineDashboardSettings')) || {
-        tasks: { columnOrder: [], labels: {}, hidden: [] },
+        tasks: { 
+            columnOrder: [], 
+            labels: {}, 
+            hidden: ['closed_on', 'created_on', 'updated_on', 'spent_hours', 'estimated_hours'] 
+        },
         time: { columnOrder: [], labels: {}, hidden: [] }
     };
 
@@ -364,20 +368,17 @@
         currentTableId = null;
     }
 
-    // 🌟 حذف ستون (اصلاح‌شده)
+    // 🌟 حذف ستون
     function deleteColumn(tableId, colIndex) {
         const colName = tableColumns[tableId][colIndex].label;
         if (confirm(`آیا از حذف ستون "${colName}" مطمئن هستید؟`)) {
             const colKey = tableColumns[tableId][colIndex].key_name;
             
-            // اضافه کردن به لیست حذف شده‌ها
             if (!savedSettings[tableId].hidden) savedSettings[tableId].hidden = [];
             if (!savedSettings[tableId].hidden.includes(colKey)) {
                 savedSettings[tableId].hidden.push(colKey);
             }
-            // ذخیره در حافظه
             localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
-            // رفرش صفحه
             location.reload();
         }
     }
@@ -615,9 +616,6 @@
         }
     }
 
-    // ==========================================
-    // 📈 تحلیل عملکرد (بازنویسی‌شده)
-    // ==========================================
     function populatePerfFilters() {
         const projects = [...new Set(rawIssues.map(d => d.project).filter(Boolean))];
         const assignees = [...new Set(rawIssues.map(d => d.assigned_to).filter(Boolean))];
@@ -642,7 +640,6 @@
         const textColor = isDark ? '#e0e0e0' : '#2c3e50';
         const gridColor = isDark ? '#444' : '#eee';
 
-        // فیلتر کردن تسک‌ها بر اساس انتخاب‌ها
         const filtered = rawIssues.filter(d => {
             const matchProject = filterProject === 'all' || d.project === filterProject;
             const matchAssignee = filterAssignee === 'all' || d.assigned_to === filterAssignee;
@@ -666,29 +663,22 @@
             if (!stats[name]) stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
             stats[name].total++;
             
-            // تسک‌های در جریان
-            if (['in progress', 'در حال انجام'].includes(status)) {
+            if (['in progress', 'new'].includes(status)) {
                 stats[name].inProgress++;
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
                     if (dueDate < now) stats[name].overdue++;
                 }
             } 
-            // تسک‌های تمام شده
-            else if (['done', 'تمام شده'].includes(status)) {
+            else if (['done', 'closed'].includes(status)) {
                 stats[name].done++;
-                
-                // استفاده از فیلد سفارشی Completion date برای محاسبه دقیق
-                const completionDateStr = d['تاریخ پایان واقعی'];
-                if (d.due_date && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
+                const completionDateStr = d['Completion date'];
+                if (d.due_date && completionDateStr && completionDateStr !== '-') {
                     const dueDate = new Date(d.due_date);
                     const completionDate = new Date(completionDateStr);
-                    
                     if (!isNaN(dueDate) && !isNaN(completionDate)) {
-                        // صفر کردن ساعت برای مقایسه دقیق روزها
                         dueDate.setHours(0,0,0,0);
                         completionDate.setHours(0,0,0,0);
-                        
                         if (completionDate < dueDate) stats[name].early++;
                         else if (completionDate > dueDate) stats[name].late++;
                         else stats[name].onTime++;
@@ -697,7 +687,6 @@
             }
         });
 
-        // نمایش در جدول
         const tbody = document.getElementById('performanceTableBody');
         tbody.innerHTML = '';
         for (const [name, s] of Object.entries(stats)) {
@@ -707,19 +696,16 @@
         const names = Object.keys(stats);
         const layoutTemplate = { plot_bgcolor: plotBg, paper_bgcolor: plotBg, font: { family: 'Vazirmatn', color: textColor }, xaxis: { gridcolor: gridColor }, yaxis: { gridcolor: gridColor } };
 
-        // نمودار ۱: وضعیت تسک‌ها
         Plotly.newPlot('chartStatus', [
             { x: names, y: names.map(n => stats[n].inProgress), name: 'در جریان', type: 'bar', marker: { color: '#42a5f5' } },
             { x: names, y: names.map(n => stats[n].done), name: 'تمام شده', type: 'bar', marker: { color: '#66bb6a' } },
             { x: names, y: names.map(n => stats[n].overdue), name: 'تاخیر در جریان', type: 'bar', marker: { color: '#ef5350' } }
         ], { ...layoutTemplate, title: 'وضعیت تسک‌ها', barmode: 'stack' });
 
-        // نمودار ۲: توزیع پروژه‌ها
         const projCounts = {};
         filtered.forEach(d => { const p = d.project || 'نامشخص'; projCounts[p] = (projCounts[p] || 0) + 1; });
         Plotly.newPlot('chartProject', [{ values: Object.values(projCounts), labels: Object.keys(projCounts), type: 'pie', hole: 0.4 }], { ...layoutTemplate, title: 'توزیع پروژه‌ها' });
 
-        // نمودار ۳: ۱۰ فرد برتر
         const spentData = {};
         filtered.forEach(d => { const name = d.assigned_to || 'تعیین نشده'; spentData[name] = (spentData[name] || 0) + (d.spent_hours || 0); });
         const sortedSpent = Object.entries(spentData).sort((a, b) => b[1] - a[1]).slice(0, 10);
