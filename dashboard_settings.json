@@ -1,39 +1,9 @@
 {
   "tasks": {
-    "columnOrder": [
-      "id",
-      "assigned_to",
-      "category",
-      "closed_on",
-      "description",
-      "done_ratio",
-      "due_date",
-      "estimated_hours",
-      "is_private",
-      "priority",
-      "project",
-      "spent_hours",
-      "start_date",
-      "status",
-      "subject",
-      "total_estimated_hours",
-      "total_spent_hours",
-      "tracker",
-      "updated_on",
-      "حجم کاری",
-      "تاریخ شروع واقعی",
-      "تاریخ پایان واقعی",
-      "اولویت عددی",
-      "تاییدیه تاخیر",
-      "زمان پیش بینی شده (روز)"
-    ],
-    "labels": {
-      "id": "شناسه",
-      "assigned_to": "مجری"
-    },
+    "columnOrder": [],
+    "labels": {},
     "hidden": [
-      "created_on",
-      "author"
+      "is_private"
     ]
   },
   "time": {
