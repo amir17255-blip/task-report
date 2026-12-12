@@ -185,7 +185,6 @@
     let rawTimeEntries = [];
     let tableColumns = {}; 
     
-    // 🌟 تنظیمات پیش‌فرض: ستون‌های درخواستی از ابتدا مخفی شوند
     let savedSettings = JSON.parse(localStorage.getItem('redmineDashboardSettings')) || {
         tasks: { 
             columnOrder: [], 
@@ -406,21 +405,17 @@
         const hidden = savedSettings[tableId].hidden || [];
         const labels = savedSettings[tableId].labels || {};
         
-        // فیلتر کردن کلیدهای مخفی
         let visibleKeys = allKeys.filter(k => !hidden.includes(k));
 
-        // اعمال ترتیب ذخیره شده
         let order = savedSettings[tableId].columnOrder || [];
         let finalKeys = [];
         
-        // اول کلیدهایی که در ترتیب ذخیره شده هستند و مخفی نیستند
         order.forEach(k => {
             if (visibleKeys.includes(k) && !finalKeys.includes(k)) {
                 finalKeys.push(k);
             }
         });
         
-        // بعد کلیدهای جدیدی که در ترتیب نبودند
         visibleKeys.forEach(k => {
             if (!finalKeys.includes(k)) {
                 finalKeys.push(k);
