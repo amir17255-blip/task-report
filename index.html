@@ -438,7 +438,6 @@
             label: labels[k] || k,
             key_name: k,
             key: d => {
-                // 🌟 اگر نام ستون شامل "تاریخ" بود، از تابع formatDate استفاده کن
                 if (k.includes('تاریخ') || k.includes('date') || k.includes('_on')) {
                     return formatDate(d[k]);
                 }
@@ -626,6 +625,7 @@
         assignees.forEach(a => assignSelect.add(new Option(a, a)));
     }
 
+    // 🌟 تابع بازنویسی‌شده تحلیل عملکرد با نام‌های فارسی
     function renderPerformance() {
         const filterProject = document.getElementById('filterProjectPerf').value;
         const filterAssignee = document.getElementById('filterAssigneePerf').value;
@@ -672,13 +672,19 @@
             } 
             else if (isDone) {
                 stats[name].done++;
-                const completionDateStr = d['Completion date'];
-                if (d.due_date && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
-                    const dueDate = new Date(d.due_date);
+                
+                // 🌟 استفاده از نام‌های فارسی برای تاریخ‌ها
+                const dueDateStr = d['تاریخ پایان پیش بینی شده'] || d['due_date'];
+                const completionDateStr = d['تاریخ پایان واقعی'] || d['Completion date'];
+                
+                if (dueDateStr && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
+                    const dueDate = new Date(dueDateStr);
                     const completionDate = new Date(completionDateStr);
+                    
                     if (!isNaN(dueDate) && !isNaN(completionDate)) {
                         dueDate.setHours(0,0,0,0);
                         completionDate.setHours(0,0,0,0);
+                        
                         if (completionDate < dueDate) stats[name].early++;
                         else if (completionDate > dueDate) stats[name].late++;
                         else stats[name].onTime++;
