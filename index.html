@@ -185,7 +185,7 @@
     let rawTimeEntries = [];
     let tableColumns = {}; 
     
-    // 🌟 ساختار ساده‌تر برای تنظیمات
+    // ساختار ساده‌تر برای تنظیمات
     let savedSettings = JSON.parse(localStorage.getItem('redmineDashboardSettings')) || {
         tasks: { columnOrder: [], labels: {}, hidden: [] },
         time: { columnOrder: [], labels: {}, hidden: [] }
@@ -349,18 +349,13 @@
         document.querySelectorAll('th').forEach(th => { th.classList.remove('drag-over'); th.style.opacity = '1'; });
         if (draggedColumnIndex === null || tableId !== currentTableId) return;
 
-        // گرفتن ترتیب فعلی
         let currentOrder = tableColumns[tableId].map(c => c.key_name);
-        
-        // جابه‌جایی در آرایه
         const movedKey = currentOrder.splice(draggedColumnIndex, 1)[0];
         currentOrder.splice(targetIndex, 0, movedKey);
 
-        // ذخیره در تنظیمات
         savedSettings[tableId].columnOrder = currentOrder;
         localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
 
-        // بازسازی
         rebuildColumns(tableId);
         buildTableHeader(tableId, tableColumns[tableId]);
         renderTablePage(tableId);
@@ -369,17 +364,20 @@
         currentTableId = null;
     }
 
-    // 🌟 حذف ستون
+    // 🌟 حذف ستون (اصلاح‌شده)
     function deleteColumn(tableId, colIndex) {
         const colName = tableColumns[tableId][colIndex].label;
         if (confirm(`آیا از حذف ستون "${colName}" مطمئن هستید؟`)) {
             const colKey = tableColumns[tableId][colIndex].key_name;
             
+            // اضافه کردن به لیست حذف شده‌ها
             if (!savedSettings[tableId].hidden) savedSettings[tableId].hidden = [];
             if (!savedSettings[tableId].hidden.includes(colKey)) {
                 savedSettings[tableId].hidden.push(colKey);
             }
+            // ذخیره در حافظه
             localStorage.setItem('redmineDashboardSettings', JSON.stringify(savedSettings));
+            // رفرش صفحه
             location.reload();
         }
     }
@@ -617,6 +615,9 @@
         }
     }
 
+    // ==========================================
+    // 📈 تحلیل عملکرد (بازنویسی‌شده)
+    // ==========================================
     function populatePerfFilters() {
         const projects = [...new Set(rawIssues.map(d => d.project).filter(Boolean))];
         const assignees = [...new Set(rawIssues.map(d => d.assigned_to).filter(Boolean))];
@@ -641,6 +642,7 @@
         const textColor = isDark ? '#e0e0e0' : '#2c3e50';
         const gridColor = isDark ? '#444' : '#eee';
 
+        // فیلتر کردن تسک‌ها بر اساس انتخاب‌ها
         const filtered = rawIssues.filter(d => {
             const matchProject = filterProject === 'all' || d.project === filterProject;
             const matchAssignee = filterAssignee === 'all' || d.assigned_to === filterAssignee;
@@ -664,28 +666,38 @@
             if (!stats[name]) stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
             stats[name].total++;
             
-            if (['in progress', 'در حال انجام'].includes(status)) {
+            // تسک‌های در جریان
+            if (['in progress', 'new'].includes(status)) {
                 stats[name].inProgress++;
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
                     if (dueDate < now) stats[name].overdue++;
                 }
             } 
-            else if (['done', 'تمام شده'].includes(status)) {
+            // تسک‌های تمام شده
+            else if (['done', 'closed'].includes(status)) {
                 stats[name].done++;
+                
+                // استفاده از فیلد سفارشی Completion date برای محاسبه دقیق
                 const completionDateStr = d['Completion date'];
-                if (d.due_date && completionDateStr && completionDateStr !== '-') {
+                if (d.due_date && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
                     const dueDate = new Date(d.due_date);
                     const completionDate = new Date(completionDateStr);
-                    dueDate.setHours(0,0,0,0);
-                    completionDate.setHours(0,0,0,0);
-                    if (completionDate < dueDate) stats[name].early++;
-                    else if (completionDate > dueDate) stats[name].late++;
-                    else stats[name].onTime++;
+                    
+                    if (!isNaN(dueDate) && !isNaN(completionDate)) {
+                        // صفر کردن ساعت برای مقایسه دقیق روزها
+                        dueDate.setHours(0,0,0,0);
+                        completionDate.setHours(0,0,0,0);
+                        
+                        if (completionDate < dueDate) stats[name].early++;
+                        else if (completionDate > dueDate) stats[name].late++;
+                        else stats[name].onTime++;
+                    }
                 }
             }
         });
 
+        // نمایش در جدول
         const tbody = document.getElementById('performanceTableBody');
         tbody.innerHTML = '';
         for (const [name, s] of Object.entries(stats)) {
@@ -695,16 +707,19 @@
         const names = Object.keys(stats);
         const layoutTemplate = { plot_bgcolor: plotBg, paper_bgcolor: plotBg, font: { family: 'Vazirmatn', color: textColor }, xaxis: { gridcolor: gridColor }, yaxis: { gridcolor: gridColor } };
 
+        // نمودار ۱: وضعیت تسک‌ها
         Plotly.newPlot('chartStatus', [
             { x: names, y: names.map(n => stats[n].inProgress), name: 'در جریان', type: 'bar', marker: { color: '#42a5f5' } },
             { x: names, y: names.map(n => stats[n].done), name: 'تمام شده', type: 'bar', marker: { color: '#66bb6a' } },
             { x: names, y: names.map(n => stats[n].overdue), name: 'تاخیر در جریان', type: 'bar', marker: { color: '#ef5350' } }
         ], { ...layoutTemplate, title: 'وضعیت تسک‌ها', barmode: 'stack' });
 
+        // نمودار ۲: توزیع پروژه‌ها
         const projCounts = {};
         filtered.forEach(d => { const p = d.project || 'نامشخص'; projCounts[p] = (projCounts[p] || 0) + 1; });
         Plotly.newPlot('chartProject', [{ values: Object.values(projCounts), labels: Object.keys(projCounts), type: 'pie', hole: 0.4 }], { ...layoutTemplate, title: 'توزیع پروژه‌ها' });
 
+        // نمودار ۳: ۱۰ فرد برتر
         const spentData = {};
         filtered.forEach(d => { const name = d.assigned_to || 'تعیین نشده'; spentData[name] = (spentData[name] || 0) + (d.spent_hours || 0); });
         const sortedSpent = Object.entries(spentData).sort((a, b) => b[1] - a[1]).slice(0, 10);
