@@ -222,41 +222,32 @@
     // 📥 بارگذاری داده‌ها از CSV
     // ==========================================
     async function fetchFromCSV() {
-        const btn = document.getElementById('refreshBtn');
-        btn.innerText = '⏳ در حال دریافت...';
-        btn.disabled = true;
+    const btn = document.getElementById('refreshBtn');
+    btn.innerText = '⏳ در حال دریافت...';
+    btn.disabled = true;
 
-        try {
-            // خواندن فایل CSV (فایل باید در کنار index.html باشد)
-            const response = await fetch('data.csv');
-            if (!response.ok) throw new Error("فایل data.csv پیدا نشد.");
-            
-            const csvText = await response.text();
-            
-            Papa.parse(csvText, {
-                header: true,
-                skipEmptyLines: true,
-                complete: function(results) {
-                    rawIssues = results.data;
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('main-content').style.display = 'block';
-                    document.getElementById('error').style.display = 'none';
-                    initDashboard();
-                },
-                error: function(err) {
-                    document.getElementById('error').innerText = `❌ خطا در خواندن CSV: ${err.message}`;
-                    document.getElementById('error').style.display = 'block';
-                }
-            });
-        } catch (error) {
-            document.getElementById('error').innerText = `❌ خطا: ${error.message}`;
-            document.getElementById('error').style.display = 'block';
-        } finally {
-            btn.innerText = '🔄 به‌روزرسانی داده‌ها';
-            btn.disabled = false;
-        }
+    try {
+        // خواندن فایل data.json به جای data.csv
+        const response = await fetch(`data.json?t=${new Date().getTime()}`);
+        if (!response.ok) throw new Error("فایل data.json پیدا نشد.");
+        
+        const data = await response.json();
+        
+        // اگر داده‌ها در کلید issues بودند
+        rawIssues = data.issues || data;
+        
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+        document.getElementById('error').style.display = 'none';
+        initDashboard();
+    } catch (error) {
+        document.getElementById('error').innerText = `❌ خطا: ${error.message}`;
+        document.getElementById('error').style.display = 'block';
+    } finally {
+        btn.innerText = '🔄 به‌روزرسانی داده‌ها';
+        btn.disabled = false;
     }
-
+}
     // ==========================================
     // 📋 رسم جدول
     // ==========================================
