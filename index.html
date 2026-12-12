@@ -667,7 +667,7 @@
             stats[name].total++;
             
             // تسک‌های در جریان
-            if (['in progress', 'new'].includes(status)) {
+            if (['in progress', 'در حال انجام'].includes(status)) {
                 stats[name].inProgress++;
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
@@ -675,11 +675,11 @@
                 }
             } 
             // تسک‌های تمام شده
-            else if (['done', 'closed'].includes(status)) {
+            else if (['done', 'تمام شده'].includes(status)) {
                 stats[name].done++;
                 
                 // استفاده از فیلد سفارشی Completion date برای محاسبه دقیق
-                const completionDateStr = d['Completion date'];
+                const completionDateStr = d['تاریخ پایان واقعی'];
                 if (d.due_date && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
                     const dueDate = new Date(d.due_date);
                     const completionDate = new Date(completionDateStr);
