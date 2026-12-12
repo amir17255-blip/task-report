@@ -3,7 +3,11 @@
     "columnOrder": [],
     "labels": {},
     "hidden": [
-      "is_private"
+      "closed_on",
+      "created_on",
+      "updated_on",
+      "spent_hours",
+      "estimated_hours"
     ]
   },
   "time": {
