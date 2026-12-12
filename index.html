@@ -199,7 +199,7 @@
     };
 
     // ==========================================
-    // 🛠️ توابع تمیزکاری (کلید حل مشکل)
+    // 🛠️ توابع تمیزکاری
     // ==========================================
     function extractCustomFields(cfList) {
         if (!cfList || !Array.isArray(cfList)) return {};
@@ -220,7 +220,6 @@
     }
     function cleanIssueData(d) {
         const cleaned = { ...d };
-        // تبدیل تمام فیلدهای تودرتو به نام
         cleaned.project = getNestedName(d.project);
         cleaned.author = getNestedName(d.author);
         cleaned.assigned_to = getNestedName(d.assigned_to);
@@ -228,7 +227,6 @@
         cleaned.priority = getNestedName(d.priority);
         cleaned.tracker = getNestedName(d.tracker);
         cleaned.category = getNestedName(d.category);
-        
         const cfs = extractCustomFields(d.custom_fields);
         Object.keys(cfs).forEach(key => { cleaned[key] = cfs[key]; });
         delete cleaned.custom_fields;
@@ -245,9 +243,24 @@
         delete cleaned.custom_fields;
         return cleaned;
     }
+    
+    // 🌟 تابع تبدیل تاریخ هوشمند (هم شمسی و هم میلادی)
     function formatDate(dateStr) {
-        if (!dateStr) return '-';
-        try { return new Date(dateStr).toLocaleDateString('fa-IR'); } catch(e) { return dateStr; }
+        if (!dateStr || dateStr === '-' || dateStr === '') return '-';
+        
+        // اگر تاریخ از قبل شمسی است (مثل 1405/9/18) آن را برگردان
+        if (/^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(dateStr)) {
+            return dateStr;
+        }
+        
+        try {
+            // تبدیل به تاریخ میلادی و سپس شمسی
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            return d.toLocaleDateString('fa-IR');
+        } catch(e) {
+            return dateStr;
+        }
     }
 
     // ==========================================
@@ -424,7 +437,13 @@
         tableColumns[tableId] = finalKeys.map(k => ({
             label: labels[k] || k,
             key_name: k,
-            key: d => k.includes('date') || k.includes('_on') ? formatDate(d[k]) : (d[k] || '-')
+            key: d => {
+                // 🌟 اگر نام ستون شامل "تاریخ" بود، از تابع formatDate استفاده کن
+                if (k.includes('تاریخ') || k.includes('date') || k.includes('_on')) {
+                    return formatDate(d[k]);
+                }
+                return d[k] || '-';
+            }
         }));
     }
 
@@ -445,7 +464,7 @@
     }
 
     // ==========================================
-    // 🔄 دریافت داده‌ها (از data.json)
+    // 🔄 دریافت داده‌ها
     // ==========================================
     async function fetchData() {
         const btn = document.getElementById('refreshBtn');
@@ -479,7 +498,7 @@
         document.getElementById('loading').style.display = 'block';
         try {
             await loadSettingsFromGitHub();
-            await fetchData(); // استفاده از تابع fetchData برای بارگذاری اولیه
+            await fetchData();
         } catch (error) {
             document.getElementById('loading').style.display = 'none';
             document.getElementById('error').style.display = 'block';
