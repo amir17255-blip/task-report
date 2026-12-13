@@ -7,12 +7,37 @@
       "created_on",
       "updated_on",
       "spent_hours",
-      "estimated_hours"
+      "estimated_hours",
+      "حجم کاری",
+      "is_private"
     ]
   },
   "time": {
-    "columnOrder": [],
-    "labels": {},
-    "hidden": []
+    "columnOrder": [
+      "spent_on",
+      "issue",
+      "project",
+      "user",
+      "activity",
+      "hours",
+      "comments",
+      "updated_on",
+      "approval status"
+    ],
+    "labels": {
+      "issue": "شناسه",
+      "project": "پروژه",
+      "user": "مجری",
+      "activity": "نوع فعالیت",
+      "hours": "ساعت گزارش شده",
+      "comments": "کامنت",
+      "spent_on": "تاریخ",
+      "updated_on": "تاریخ اخرین اپدیت",
+      "approval status": "وضعیت گزارش"
+    },
+    "hidden": [
+      "id",
+      "created_on"
+    ]
   }
 }
