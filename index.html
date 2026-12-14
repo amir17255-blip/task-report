@@ -250,7 +250,6 @@
     // ==========================================
     function formatDate(dateStr) {
         if (!dateStr || dateStr === '-' || dateStr === '') return '-';
-        // اگر از قبل شمسی است
         if (/^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(dateStr)) return dateStr;
         try {
             const d = new Date(dateStr);
@@ -259,27 +258,18 @@
         } catch(e) { return dateStr; }
     }
 
-    // تبدیل هر تاریخ (شمسی/میلادی) به اجزای شمسی
     function getPersianDateParts(dateStr) {
         if (!dateStr || dateStr === '-') return null;
 
-        // اگر شمسی است
         if (/^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(dateStr)) {
             const parts = dateStr.split('/');
-            return {
-                year: parseInt(parts[0]),
-                month: parseInt(parts[1]),
-                day: parseInt(parts[2])
-            };
+            return { year: parseInt(parts[0]), month: parseInt(parts[1]), day: parseInt(parts[2]) };
         }
 
-        // اگر میلادی است
         try {
             const d = new Date(dateStr);
             if (isNaN(d.getTime())) return null;
-            const formatter = new Intl.DateTimeFormat('fa-IR', {
-                year: 'numeric', month: 'numeric', day: 'numeric'
-            });
+            const formatter = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'numeric', day: 'numeric' });
             const parts = formatter.formatToParts(d);
             const result = {};
             parts.forEach(p => {
@@ -293,9 +283,7 @@
 
     function getTodayPersian() {
         const now = new Date();
-        const formatter = new Intl.DateTimeFormat('fa-IR', {
-            year: 'numeric', month: 'numeric', day: 'numeric'
-        });
+        const formatter = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'numeric', day: 'numeric' });
         const parts = formatter.formatToParts(now);
         const result = {};
         parts.forEach(p => {
@@ -683,7 +671,7 @@
     // ==========================================
     // 📈 تحلیل عملکرد (بر اساس تقویم شمسی)
     // ==========================================
-     function renderPerformance() {
+    function renderPerformance() {
         const filterProject = document.getElementById('filterProjectPerf').value;
         const filterAssignee = document.getElementById('filterAssigneePerf').value;
         const timeRange = document.querySelector('input[name="timeRange"]:checked').value;
@@ -694,30 +682,33 @@
         const textColor = isDark ? '#e0e0e0' : '#2c3e50';
         const gridColor = isDark ? '#444' : '#eee';
 
-        // دریافت تاریخ امروز شمسی
         const today = getTodayPersian();
 
-        // فیلتر داده‌ها
         const filtered = rawIssues.filter(d => {
-            // ۱. فیلتر پروژه و مسئول
             const matchProject = filterProject === 'all' || d.project === filterProject;
             const matchAssignee = filterAssignee === 'all' || d.assigned_to === filterAssignee;
-            
-            // ۲. فیلتر زمانی (فقط اگر روی "کل زمان‌ها" نباشیم)
+
             let matchTime = true;
+
             if (timeRange !== 'all') {
-                const startDateStr = d.start_date || d['تاریخ شروع پیش بینی شده'];
-                const startParts = getPersianDateParts(startDateStr);
-                
-                // اگر تاریخ شروع نداشت، از فیلتر زمانی رد شود
-                if (!startParts) {
-                    matchTime = false; 
+                // تاریخ مرجع: اولویت با تاریخ شروع، سپس ایجاد، سپس به‌روزرسانی
+                let refDateStr = d.start_date || d['تاریخ شروع پیش بینی شده'];
+                if (!refDateStr || refDateStr === '-' || refDateStr === '') {
+                    refDateStr = d.created_on || d['Created'] || d['تاریخ ایجاد'];
+                }
+                if (!refDateStr || refDateStr === '-' || refDateStr === '') {
+                    refDateStr = d.updated_on || d['Updated'] || d['تاریخ به‌روزرسانی'];
+                }
+
+                const refParts = getPersianDateParts(refDateStr);
+
+                if (!refParts) {
+                    matchTime = false;
                 } else {
                     if (timeRange === 'daily') {
-                        matchTime = (startParts.year === today.year && startParts.month === today.month && startParts.day === today.day);
-                    } 
+                        matchTime = (refParts.year === today.year && refParts.month === today.month && refParts.day === today.day);
+                    }
                     else if (timeRange === 'weekly') {
-                        // هفته شمسی (۷ روز اخیر)
                         const weekAgo = new Date(now);
                         weekAgo.setDate(now.getDate() - 7);
                         const formatter = new Intl.DateTimeFormat('fa-IR', { year: 'numeric', month: 'numeric', day: 'numeric' });
@@ -728,58 +719,54 @@
                             if (p.type === 'month') weekStart.month = parseInt(p.value);
                             if (p.type === 'day') weekStart.day = parseInt(p.value);
                         });
-                        const startNum = startParts.year * 10000 + startParts.month * 100 + startParts.day;
+                        const refNum = refParts.year * 10000 + refParts.month * 100 + refParts.day;
                         const weekNum = weekStart.year * 10000 + weekStart.month * 100 + weekStart.day;
                         const todayNum = today.year * 10000 + today.month * 100 + today.day;
-                        matchTime = startNum >= weekNum && startNum <= todayNum;
-                    } 
+                        matchTime = refNum >= weekNum && refNum <= todayNum;
+                    }
                     else if (timeRange === 'monthly') {
-                        matchTime = (startParts.year === today.year && startParts.month === today.month);
-                    } 
+                        matchTime = (refParts.year === today.year && refParts.month === today.month);
+                    }
                     else if (timeRange === 'yearly') {
-                        matchTime = (startParts.year === today.year);
+                        matchTime = (refParts.year === today.year);
                     }
                 }
             }
-            
+
             return matchProject && matchAssignee && matchTime;
         });
 
-        // محاسبه آمار
         const stats = {};
         filtered.forEach(d => {
             const name = d.assigned_to || 'تعیین نشده';
             const status = (d.status || '').toLowerCase();
-            
-            // تشخیص وضعیت (فارسی و انگلیسی)
             const isInProgress = status.includes('progress') || status.includes('new') || status.includes('جریان') || status.includes('جدید') || status.includes('انجام') || status.includes('انتظار');
             const isDone = status.includes('done') || status.includes('closed') || status.includes('انجام') || status.includes('بسته') || status.includes('تمام');
 
             if (!stats[name]) stats[name] = { total: 0, inProgress: 0, overdue: 0, done: 0, early: 0, late: 0, onTime: 0 };
             stats[name].total++;
-            
+
             if (isInProgress) {
                 stats[name].inProgress++;
                 if (d.due_date) {
                     const dueDate = new Date(d.due_date);
                     if (dueDate < now) stats[name].overdue++;
                 }
-            } 
+            }
             else if (isDone) {
                 stats[name].done++;
-                
-                // محاسبه تاخیر بر اساس تاریخ‌های شمسی
+
                 const dueDateStr = d['تاریخ پایان پیش بینی شده'] || d['due_date'];
                 const completionDateStr = d['تاریخ پایان واقعی'] || d['Completion date'];
-                
+
                 if (dueDateStr && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
                     const dueParts = getPersianDateParts(dueDateStr);
                     const completionParts = getPersianDateParts(completionDateStr);
-                    
+
                     if (dueParts && completionParts) {
                         const dueNum = dueParts.year * 10000 + dueParts.month * 100 + dueParts.day;
                         const completionNum = completionParts.year * 10000 + completionParts.month * 100 + completionParts.day;
-                        
+
                         if (completionNum < dueNum) stats[name].early++;
                         else if (completionNum > dueNum) stats[name].late++;
                         else stats[name].onTime++;
@@ -788,14 +775,12 @@
             }
         });
 
-        // نمایش جدول
         const tbody = document.getElementById('performanceTableBody');
         tbody.innerHTML = '';
         for (const [name, s] of Object.entries(stats)) {
             tbody.innerHTML += `<tr><td>${name}</td><td>${s.total}</td><td>${s.inProgress}</td><td>${s.overdue}</td><td>${s.done}</td><td>${s.early}</td><td>${s.late}</td><td>${s.onTime}</td></tr>`;
         }
 
-        // رسم نمودارها
         const names = Object.keys(stats);
         const layoutTemplate = { plot_bgcolor: plotBg, paper_bgcolor: plotBg, font: { family: 'Vazirmatn', color: textColor }, xaxis: { gridcolor: gridColor }, yaxis: { gridcolor: gridColor } };
 
