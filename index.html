@@ -260,12 +260,10 @@
 
     function getPersianDateParts(dateStr) {
         if (!dateStr || dateStr === '-') return null;
-
         if (/^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(dateStr)) {
             const parts = dateStr.split('/');
             return { year: parseInt(parts[0]), month: parseInt(parts[1]), day: parseInt(parts[2]) };
         }
-
         try {
             const d = new Date(dateStr);
             if (isNaN(d.getTime())) return null;
@@ -692,12 +690,12 @@
 
             if (timeRange !== 'all') {
                 // تاریخ مرجع: اولویت با تاریخ شروع، سپس ایجاد، سپس به‌روزرسانی
-                let refDateStr = d.start_date || d['تاریخ شروع پیش بینی شده'];
+                let refDateStr = d.start_date;
                 if (!refDateStr || refDateStr === '-' || refDateStr === '') {
-                    refDateStr = d.created_on || d['Created'] || d['تاریخ ایجاد'];
+                    refDateStr = d.created_on;
                 }
                 if (!refDateStr || refDateStr === '-' || refDateStr === '') {
-                    refDateStr = d.updated_on || d['Updated'] || d['تاریخ به‌روزرسانی'];
+                    refDateStr = d.updated_on;
                 }
 
                 const refParts = getPersianDateParts(refDateStr);
@@ -756,8 +754,9 @@
             else if (isDone) {
                 stats[name].done++;
 
-                const dueDateStr = d['تاریخ پایان پیش بینی شده'] || d['due_date'];
-                const completionDateStr = d['تاریخ پایان واقعی'] || d['Completion date'];
+                // تاریخ پایان پیش بینی شده و واقعی
+                const dueDateStr = d.due_date;
+                const completionDateStr = d['تاریخ پایان واقعی']; // از custom_fields
 
                 if (dueDateStr && completionDateStr && completionDateStr !== '-' && completionDateStr !== '') {
                     const dueParts = getPersianDateParts(dueDateStr);
