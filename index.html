@@ -78,7 +78,7 @@
             <button class="action-btn success" onclick="openGitHubModal()">☁️ ذخیره در گیت‌هاب</button>
             <button class="action-btn" onclick="saveLocalLayout()">💾 ذخیره موقت (مرورگر)</button>
             <button class="action-btn danger" onclick="resetLayout()">♻️ بازنشانی</button>
-            <button class="action-btn" onclick="fetchData()" id="refreshBtn">🔄 به‌روزرسانی داده‌ها</button>
+            <button class="action-btn" onclick="fetchFromServer()" id="refreshBtn">🔄 به‌روزرسانی داده‌ها</button>
             <button class="action-btn" onclick="toggleTheme()" id="themeBtn">🌙 حالت تاریک</button>
         </div>
     </div>
@@ -180,6 +180,7 @@
 </div>
 
 <script>
+    const LOCAL_SERVER_URL = "http://localhost:5000/api/data";
     let rawIssues = [];
     let rawTimeEntries = [];
     let tableColumns = {}; 
@@ -243,24 +244,14 @@
         delete cleaned.custom_fields;
         return cleaned;
     }
-    
-    // 🌟 تابع تبدیل تاریخ هوشمند (هم شمسی و هم میلادی)
     function formatDate(dateStr) {
         if (!dateStr || dateStr === '-' || dateStr === '') return '-';
-        
-        // اگر تاریخ از قبل شمسی است (مثل 1405/9/18) آن را برگردان
-        if (/^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(dateStr)) {
-            return dateStr;
-        }
-        
+        if (/^1[34]\d{2}\/\d{1,2}\/\d{1,2}$/.test(dateStr)) return dateStr;
         try {
-            // تبدیل به تاریخ میلادی و سپس شمسی
             const d = new Date(dateStr);
             if (isNaN(d.getTime())) return dateStr;
             return d.toLocaleDateString('fa-IR');
-        } catch(e) {
-            return dateStr;
-        }
+        } catch(e) { return dateStr; }
     }
 
     // ==========================================
@@ -463,41 +454,54 @@
     }
 
     // ==========================================
-    // 🔄 دریافت داده‌ها
+    // 🔄 دریافت داده‌ها (اول از سرور، بعد فایل)
     // ==========================================
-    async function fetchData() {
+    async function fetchFromServer() {
         const btn = document.getElementById('refreshBtn');
         btn.innerText = '⏳ در حال دریافت...';
         btn.disabled = true;
 
         try {
-            const response = await fetch(`data.json?t=${new Date().getTime()}`);
-            if (!response.ok) throw new Error("فایل data.json پیدا نشد.");
+            const response = await fetch(LOCAL_SERVER_URL, { method: 'GET', mode: 'cors' });
+            if (!response.ok) throw new Error("سرور محلی پاسخ نداد.");
             
             const data = await response.json();
-            rawIssues = (data.issues || data).map(cleanIssueData);
-            rawTimeEntries = (data.time_entries || []).map(cleanTimeData);
+            processData(data, "✅ داده‌های جدید از سرور محلی دریافت شد.");
             
-            document.getElementById('loading').style.display = 'none';
-            document.getElementById('main-content').style.display = 'block';
-            document.getElementById('error').style.display = 'none';
-            
-            initDashboard();
-            alert("✅ داده‌ها با موفقیت از فایل data.json دریافت شد.");
         } catch (error) {
-            document.getElementById('error').innerText = `❌ خطا: ${error.message}`;
-            document.getElementById('error').style.display = 'block';
+            console.warn("سرور محلی در دسترس نیست. استفاده از فایل data.json...");
+            try {
+                const response = await fetch(`data.json?t=${new Date().getTime()}`);
+                if (!response.ok) throw new Error("فایل data.json هم پیدا نشد.");
+                const data = await response.json();
+                processData(data, "⚠️ سرور محلی خاموش بود. داده‌های فایل data.json نمایش داده شد.");
+            } catch (fallbackError) {
+                document.getElementById('error').innerText = `❌ خطا: ${fallbackError.message}`;
+                document.getElementById('error').style.display = 'block';
+            }
         } finally {
             btn.innerText = '🔄 به‌روزرسانی داده‌ها';
             btn.disabled = false;
         }
     }
 
+    function processData(data, message) {
+        rawIssues = (data.issues || data).map(cleanIssueData);
+        rawTimeEntries = (data.time_entries || []).map(cleanTimeData);
+        
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('main-content').style.display = 'block';
+        document.getElementById('error').style.display = 'none';
+        
+        initDashboard();
+        if (message) alert(message);
+    }
+
     async function initialLoad() {
         document.getElementById('loading').style.display = 'block';
         try {
             await loadSettingsFromGitHub();
-            await fetchData();
+            await fetchFromServer();
         } catch (error) {
             document.getElementById('loading').style.display = 'none';
             document.getElementById('error').style.display = 'block';
@@ -625,7 +629,7 @@
         assignees.forEach(a => assignSelect.add(new Option(a, a)));
     }
 
-    // 🌟 تابع بازنویسی‌شده تحلیل عملکرد با نام‌های فارسی
+    // 🌟 تابع بازنویسی‌شده تحلیل عملکرد
     function renderPerformance() {
         const filterProject = document.getElementById('filterProjectPerf').value;
         const filterAssignee = document.getElementById('filterAssigneePerf').value;
@@ -673,7 +677,6 @@
             else if (isDone) {
                 stats[name].done++;
                 
-                // 🌟 استفاده از نام‌های فارسی برای تاریخ‌ها
                 const dueDateStr = d['تاریخ پایان پیش بینی شده'] || d['due_date'];
                 const completionDateStr = d['تاریخ پایان واقعی'] || d['Completion date'];
                 
