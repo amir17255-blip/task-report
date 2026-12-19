@@ -1,80 +1,18 @@
 {
   "tasks": {
-    "columnOrder": [
-      "id",
-      "project",
-      "tracker",
-      "status",
-      "assigned_to",
-      "category",
-      "subject",
-      "start_date",
-      "due_date",
-      "تاریخ شروع واقعی",
-      "تاریخ پایان واقعی",
-      "description",
-      "done_ratio",
-      "total_estimated_hours",
-      "total_spent_hours",
-      "اولویت عددی",
-      "priority",
-      "author",
-      "تاییدیه تاخیر",
-      "زمان پیش بینی شده (روز)"
-    ],
-    "labels": {
-      "id": "شناسه",
-      "project": "پروژه",
-      "tracker": "نوع فعالیت",
-      "status": "وضعیت",
-      "priority": "اولویت",
-      "author": "تخصیص دهنده",
-      "assigned_to": "مجری",
-      "category": "ماژول",
-      "subject": "موضوع",
-      "description": "توضیحات",
-      "start_date": "تاریخ شروع پیش بینی شده",
-      "due_date": "تاریخ پایان پیش بینی شده",
-      "done_ratio": "درصد تکمیل شده",
-      "total_estimated_hours": "نفر ساعت پیش بینی شده",
-      "total_spent_hours": "مجموع زمان گزارش شده"
-    },
+    "columnOrder": [],
+    "labels": {},
     "hidden": [
       "closed_on",
       "created_on",
       "updated_on",
       "spent_hours",
-      "estimated_hours",
-      "حجم کاری",
-      "is_private"
+      "estimated_hours"
     ]
   },
   "time": {
-    "columnOrder": [
-      "spent_on",
-      "issue",
-      "project",
-      "user",
-      "activity",
-      "hours",
-      "comments",
-      "updated_on",
-      "approval status"
-    ],
-    "labels": {
-      "issue": "شناسه",
-      "project": "پروژه",
-      "user": "مجری",
-      "activity": "نوع فعالیت",
-      "hours": "ساعت گزارش شده",
-      "comments": "کامنت",
-      "spent_on": "تاریخ",
-      "updated_on": "تاریخ اخرین اپدیت",
-      "approval status": "وضعیت گزارش"
-    },
-    "hidden": [
-      "id",
-      "created_on"
-    ]
+    "columnOrder": [],
+    "labels": {},
+    "hidden": []
   }
 }
